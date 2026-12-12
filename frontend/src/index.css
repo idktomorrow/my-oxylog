@@ -366,3 +366,22 @@ button.choice.selected {
 .confirm-photo-hint {
   text-align: center;
 }
+
+/* ---- Admin screen (admins only) ---- */
+
+.admin-bar {
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 0;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.reading-row form,
+.reading-row > button {
+  margin-top: 0.5rem;
+}
+
+.reading-row > button {
+  width: 100%;
+}

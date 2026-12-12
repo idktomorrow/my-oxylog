@@ -8,6 +8,7 @@ import {
   type Reading,
 } from './api'
 import { ReadingForm } from './ReadingForm'
+import { ChartScreen } from './ChartScreen'
 
 type View =
   | { kind: 'home' }
@@ -15,6 +16,7 @@ type View =
   | { kind: 'edit'; reading: Reading }
   | { kind: 'reading-photo' }
   | { kind: 'confirm'; photo: PhotoUpload }
+  | { kind: 'chart' }
 
 export function HomeScreen({ onLogout }: { onLogout: () => void }) {
   const [view, setView] = useState<View>({ kind: 'home' })
@@ -58,6 +60,10 @@ export function HomeScreen({ onLogout }: { onLogout: () => void }) {
     const timer = setTimeout(() => setNotice(null), 4000)
     return () => clearTimeout(timer)
   }, [notice])
+
+  if (view.kind === 'chart') {
+    return <ChartScreen onBack={() => setView({ kind: 'home' })} />
+  }
 
   function backHome(message: string) {
     setView({ kind: 'home' })
@@ -129,6 +135,9 @@ export function HomeScreen({ onLogout }: { onLogout: () => void }) {
       </button>
       <button type="button" className="secondary big" onClick={() => setView({ kind: 'manualEntry' })}>
         직접 입력
+      </button>
+      <button type="button" className="secondary big" onClick={() => setView({ kind: 'chart' })}>
+        그래프 보기
       </button>
 
       <section className="today">
