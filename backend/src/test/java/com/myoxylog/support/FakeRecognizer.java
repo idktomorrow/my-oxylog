@@ -17,6 +17,7 @@ public final class FakeRecognizer implements Recognizer {
     public static final String MODEL = "fake-model";
 
     private volatile Behavior behavior;
+    private volatile String reportedModel;
     private volatile long inputTokens;
     private volatile long outputTokens;
     private final AtomicInteger calls = new AtomicInteger();
@@ -29,6 +30,7 @@ public final class FakeRecognizer implements Recognizer {
         inputTokens = 1500;
         outputTokens = 40;
         calls.set(0);
+        reportedModel = MODEL;
         reads(95, 72, new BigDecimal("3.4"));
     }
 
@@ -38,6 +40,11 @@ public final class FakeRecognizer implements Recognizer {
         outputTokens = output;
     }
 
+    /** Next recognitions report this model id in their usage, like a provider answering with a dated id. */
+    public void reportsModel(String model) {
+        reportedModel = model;
+    }
+
     /** How many times the AI was asked to read a photo since the test began. */
     public int calls() {
         return calls.get();
@@ -45,7 +52,7 @@ public final class FakeRecognizer implements Recognizer {
 
     /** Next recognitions read these values; pass null for a value the AI could not read. */
     public void reads(Integer spo2, Integer pulse, BigDecimal pi) {
-        behavior = jpeg -> new RecognitionResult(spo2, pulse, pi, new TokenUsage(MODEL, inputTokens, outputTokens));
+        behavior = jpeg -> new RecognitionResult(spo2, pulse, pi, new TokenUsage(reportedModel, inputTokens, outputTokens));
     }
 
     /** Next recognitions read nothing at all from the photo. */
@@ -58,6 +65,11 @@ public final class FakeRecognizer implements Recognizer {
         behavior = jpeg -> {
             throw new RecognitionUnavailableException("synthetic outage", (TokenUsage) null);
         };
+    }
+
+    @Override
+    public String model() {
+        return MODEL;
     }
 
     @Override

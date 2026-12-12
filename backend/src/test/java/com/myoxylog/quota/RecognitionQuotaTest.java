@@ -142,6 +142,19 @@ class RecognitionQuotaTest extends IntegrationTest {
                 .containsExactly(new RecognitionUsage(FakeRecognizer.MODEL, 1, 5_000_000, 0));
     }
 
+    @Test
+    void aDatedModelNameInTheProvidersAnswerDoesNotStopRecognitions() {
+        // The provider may answer with a dated id (e.g. "...-20260101") instead of the configured
+        // name the prices are set for; cost must still be counted under the configured name.
+        String session = loginAsAdmin();
+        recognizer.reportsModel(FakeRecognizer.MODEL + "-20260101");
+
+        assertThat(uploadOk(session).status()).isEqualTo("RECOGNIZED");
+        assertThat(uploadOk(session).status()).isEqualTo("RECOGNIZED");
+        assertThat(recognitions.usageSince(Instant.parse("2026-01-01T00:00:00Z")))
+                .containsExactly(new RecognitionUsage(FakeRecognizer.MODEL, 2, 3000, 80));
+    }
+
     // ---- helpers ----
 
     static final String MONTHLY_LIMIT_MESSAGE = "이번 달은 사진으로 더 읽을 수 없어요. 숫자를 직접 넣어 주세요.";

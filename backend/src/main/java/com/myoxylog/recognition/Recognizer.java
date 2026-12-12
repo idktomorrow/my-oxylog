@@ -12,4 +12,10 @@ public interface Recognizer {
      * cannot be used at all (not configured, unreachable, refused).
      */
     RecognitionResult recognize(byte[] jpeg);
+
+    /**
+     * The configured model name, the one {@code app.quota.prices} is keyed by. Usage is recorded under
+     * this name, whatever (possibly dated) model id the provider reports back.
+     */
+    String model();
 }

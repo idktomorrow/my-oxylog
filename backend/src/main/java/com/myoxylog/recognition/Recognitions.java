@@ -50,11 +50,11 @@ public class Recognitions {
         TokenUsage usage;
         try {
             RecognitionResult read = recognizer.recognize(jpeg);
-            usage = read.usage();
+            usage = underConfiguredModel(read.usage());
             result = plausible(read);
         } catch (RecognitionUnavailableException e) {
             log.warn("Recognition unavailable: {}", e.getMessage());
-            usage = e.usage();
+            usage = underConfiguredModel(e.usage());
             result = RecognizedVitals.unavailable();
         } catch (RuntimeException e) {
             // Whatever went wrong, the user can still type the numbers in with the photo attached.
@@ -64,6 +64,17 @@ public class Recognitions {
         }
         repository.insert(accountId, photoId, provider, usage, result, clock.instant());
         return result;
+    }
+
+    /** Prices are set per configured model name, so cost is always counted under that name. */
+    private TokenUsage underConfiguredModel(TokenUsage usage) {
+        if (usage == null) {
+            return null;
+        }
+        if (!recognizer.model().equals(usage.model())) {
+            log.debug("Provider reported model '{}' for configured model '{}'", usage.model(), recognizer.model());
+        }
+        return new TokenUsage(recognizer.model(), usage.inputTokens(), usage.outputTokens());
     }
 
     /**

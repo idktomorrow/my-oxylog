@@ -96,8 +96,8 @@ class ClaudeRecognizer implements Recognizer {
         } catch (AnthropicException e) {
             throw new RecognitionUnavailableException("Claude request failed: " + e.getMessage(), e);
         }
-        var usage = new TokenUsage(response.model().asString(),
-                response.usage().inputTokens(), response.usage().outputTokens());
+        // Recorded under the configured name (prices are keyed by it), not the dated id Claude answers with.
+        var usage = new TokenUsage(model, response.usage().inputTokens(), response.usage().outputTokens());
         StopReason stop = response.stopReason().orElse(null);
         if (!StopReason.END_TURN.equals(stop)) {
             throw new RecognitionUnavailableException("Claude stopped with " + stop, usage);
@@ -114,6 +114,11 @@ class ClaudeRecognizer implements Recognizer {
         } catch (JacksonException e) {
             throw new RecognitionUnavailableException("Claude answer is not the expected JSON", usage);
         }
+    }
+
+    @Override
+    public String model() {
+        return model;
     }
 
     private static Integer intOrNull(JsonNode node) {
