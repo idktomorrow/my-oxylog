@@ -10,7 +10,8 @@ import org.springframework.context.annotation.Primary;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
- * Beans shared by every integration test: one real PostgreSQL container and a clock tests can move.
+ * Beans shared by every integration test: one real PostgreSQL container, a clock tests can move
+ * and a fake recognizer.
  * The Spring test context cache keeps both alive across test classes.
  */
 @TestConfiguration(proxyBeanMethods = false)
@@ -28,5 +29,11 @@ public class TestInfrastructure {
     @Primary
     MutableClock testClock() {
         return new MutableClock(DEFAULT_NOW, ZoneId.of("Asia/Seoul"));
+    }
+
+    /** Replaces the real AI (app.recognition.provider=fake in tests), so no paid API is ever called. */
+    @Bean
+    FakeRecognizer fakeRecognizer() {
+        return new FakeRecognizer();
     }
 }

@@ -26,6 +26,8 @@ import com.myoxylog.account.AdminAccountInitializer;
         properties = {
                 "app.admin.username=" + IntegrationTest.ADMIN_USERNAME,
                 "app.admin.password=" + IntegrationTest.ADMIN_PASSWORD,
+                "app.recognition.provider=fake",
+                "app.photo.dir=build/test-photos",
         })
 @AutoConfigureRestTestClient
 @Import(TestInfrastructure.class)
@@ -44,6 +46,9 @@ public abstract class IntegrationTest {
     protected MutableClock clock;
 
     @Autowired
+    protected FakeRecognizer recognizer;
+
+    @Autowired
     private JdbcClient jdbc;
 
     @Autowired
@@ -52,6 +57,7 @@ public abstract class IntegrationTest {
     @BeforeEach
     void resetState() {
         clock.setInstant(TestInfrastructure.DEFAULT_NOW);
+        recognizer.reset();
         truncateAllTables();
         adminAccountInitializer.ensureAdminExists();
     }

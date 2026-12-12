@@ -1,0 +1,89 @@
+package com.myoxylog.photo;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.math.BigDecimal;
+import java.time.Duration;
+
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.myoxylog.auth.CurrentUser;
+import com.myoxylog.recognition.RecognizedVitals;
+
+@RestController
+class PhotoController {
+
+    private final PhotoUploads uploads;
+    private final PhotoRepository photos;
+    private final PhotoStorage storage;
+
+    PhotoController(PhotoUploads uploads, PhotoRepository photos, PhotoStorage storage) {
+        this.uploads = uploads;
+        this.photos = photos;
+        this.storage = storage;
+    }
+
+    /**
+     * status RECOGNIZED: at least one value was read (unread ones are null) — show the confirm screen.
+     * status FAILED: nothing could be read — {@code message} says so plainly; go to manual entry with
+     * the photo still attached ({@code photoId}).
+     */
+    record UploadResponse(long photoId, String status, Integer spo2, Integer pulse, BigDecimal pi, String message) {}
+
+    @PostMapping("/api/photos")
+    @ResponseStatus(HttpStatus.CREATED)
+    UploadResponse upload(@AuthenticationPrincipal CurrentUser user, @RequestParam("photo") MultipartFile photo) {
+        byte[] bytes;
+        try {
+            bytes = photo.getBytes();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        var uploaded = uploads.upload(user.accountId(), bytes);
+        RecognizedVitals v = uploaded.recognized();
+        return switch (v.outcome()) {
+            case RECOGNIZED -> new UploadResponse(uploaded.photoId(), "RECOGNIZED", v.spo2(), v.pulse(), v.pi(), null);
+            case UNREADABLE -> failed(uploaded.photoId(), "사진에서 숫자를 읽지 못했어요. 숫자를 직접 넣어 주세요.");
+            case UNAVAILABLE -> failed(uploaded.photoId(), "지금은 사진을 읽을 수 없어요. 숫자를 직접 넣어 주세요.");
+        };
+    }
+
+    private static UploadResponse failed(long photoId, String message) {
+        return new UploadResponse(photoId, "FAILED", null, null, null, message);
+    }
+
+    /** Compressed verification image. Owner only; anyone else gets 404. */
+    @GetMapping("/api/photos/{id}/image")
+    ResponseEntity<byte[]> image(@AuthenticationPrincipal CurrentUser user, @PathVariable long id) {
+        return photos.findOwned(user.accountId(), id)
+                .map(p -> jpeg(storage.read(p.imagePath())))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    /** Thumbnail. Owner only; anyone else gets 404. */
+    @GetMapping("/api/photos/{id}/thumbnail")
+    ResponseEntity<byte[]> thumbnail(@AuthenticationPrincipal CurrentUser user, @PathVariable long id) {
+        return photos.findOwned(user.accountId(), id)
+                .map(p -> jpeg(storage.read(p.thumbnailPath())))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    private static ResponseEntity<byte[]> jpeg(byte[] bytes) {
+        // A photo's bytes never change for its id. Private: only this browser may keep a copy.
+        return ResponseEntity.ok()
+                .contentType(MediaType.IMAGE_JPEG)
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(1)).cachePrivate())
+                .body(bytes);
+    }
+}
