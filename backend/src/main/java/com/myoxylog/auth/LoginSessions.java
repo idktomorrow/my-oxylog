@@ -55,12 +55,13 @@ public class LoginSessions {
         Instant oldestAllowedUse = now.minus(properties.idleTimeout());
         String tokenHash = hash(token);
         Optional<CurrentUser> user = jdbc.sql("""
-                select a.id, a.username, a.role
+                select a.id, a.username, a.role, a.demo
                 from login_session s join account a on a.id = s.account_id
                 where s.token_hash = ? and s.last_used_at > ?
                 """)
                 .params(tokenHash, Timestamp.from(oldestAllowedUse))
-                .query((rs, row) -> new CurrentUser(rs.getLong(1), rs.getString(2), Role.valueOf(rs.getString(3))))
+                .query((rs, row) -> new CurrentUser(rs.getLong(1), rs.getString(2), Role.valueOf(rs.getString(3)),
+                        rs.getBoolean(4)))
                 .optional();
         if (user.isPresent()) {
             jdbc.sql("update login_session set last_used_at = ? where token_hash = ?")
@@ -79,6 +80,13 @@ public class LoginSessions {
     /** Logs the account out on every device. */
     public void endAll(long accountId) {
         jdbc.sql("delete from login_session where account_id = ?").param(accountId).update();
+    }
+
+    /** Ends the account's sessions not used since {@code before} (the shared demo account's leftovers). */
+    public void endUnusedSince(long accountId, Instant before) {
+        jdbc.sql("delete from login_session where account_id = ? and last_used_at < ?")
+                .params(accountId, Timestamp.from(before))
+                .update();
     }
 
     private static String hash(String token) {

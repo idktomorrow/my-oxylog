@@ -35,6 +35,16 @@ docker compose up --build
   계정별 하루 한도는 `quota.AccountDailyLimits.set(계정, 횟수)`(DB `account.recognition_daily_limit`, 비우면 기본값)로 정한다.
 - 테스트는 실제 AI를 부르지 않는다(`FakeRecognizer`). 테스트 사진은 코드로 만든 합성 이미지다.
 
+## 체험 계정
+
+- 포트폴리오를 보는 사람용. `.env`에서 `DEMO_ENABLED=true`로 켜면 로그인 화면에 "체험해 보기" 버튼이 생기고, 누르면 비밀번호 없이
+  체험 계정(`DEMO_USERNAME`, 기본 `demo`)으로 들어간다. 이 계정은 비밀번호로는 들어갈 수 없다.
+- 체험 계정은 모두가 함께 쓰는 계정 하나다. 기록은 코드(`demo.DemoReadings`)가 만든 가짜 값이고, 사진도 코드(`demo.DemoPhotos`)가 그린
+  가짜 측정기 화면이다(위쪽에 노란 줄무늬). 저장소에 실제 기록이나 사진은 없다.
+- 방문자는 기록을 고치거나 지울 수 있지만, 매일 밤 `DEMO_RESET_CRON`(기본 한국 시간 새벽 4시)에 처음 상태로 돌아간다. 관리자는
+  `POST /api/admin/demo/reset`으로 바로 되돌릴 수 있다. 되돌려도 그날 쓴 인식 횟수는 그대로다(하루 `DEMO_DAILY_LIMIT`회, 기본 10).
+- 체험 계정은 일반 사용자 권한이라 관리자 기능을 쓸 수 없고, 비밀번호를 바꾸는 기능도 없다.
+
 ## 개발
 
 테스트 (Docker가 켜져 있어야 한다. Testcontainers가 PostgreSQL 컨테이너를 띄운다):

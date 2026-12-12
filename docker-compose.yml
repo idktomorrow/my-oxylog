@@ -31,6 +31,10 @@ services:
       RECOGNITION_MODEL: ${RECOGNITION_MODEL:-claude-haiku-5-5}
       RECOGNITION_DAILY_LIMIT: ${RECOGNITION_DAILY_LIMIT:-30}
       RECOGNITION_MONTHLY_BUDGET_USD: ${RECOGNITION_MONTHLY_BUDGET_USD:-5.00}
+      DEMO_ENABLED: ${DEMO_ENABLED:-false}
+      DEMO_USERNAME: ${DEMO_USERNAME:-demo}
+      DEMO_DAILY_LIMIT: ${DEMO_DAILY_LIMIT:-10}
+      DEMO_RESET_CRON: ${DEMO_RESET_CRON:-0 0 4 * * *}
     volumes:
       # Measurement photos (health data): include this volume in backups (ADR-0005).
       - photo-data:/app/data/photos

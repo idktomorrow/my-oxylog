@@ -35,6 +35,12 @@ export default function App() {
   }
   return (
     <>
+      {state.me.demo && (
+        <div className="demo-banner" role="note">
+          <strong>체험 계정이에요</strong>
+          <span>기록과 사진은 모두 가짜예요. 매일 밤 처음 상태로 돌아가요.</span>
+        </div>
+      )}
       {isAdmin && (
         <div className="admin-bar">
           <button type="button" className="secondary" onClick={() => setAdminOpen(true)}>

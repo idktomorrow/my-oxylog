@@ -39,7 +39,7 @@ class AuthController {
 
     record ErrorResponse(String message) {}
 
-    record MeResponse(String username, Role role) {}
+    record MeResponse(String username, Role role, boolean demo) {}
 
     @PostMapping("/api/login")
     ResponseEntity<?> login(@RequestBody LoginRequest request, HttpServletResponse response) {
@@ -73,6 +73,6 @@ class AuthController {
 
     @GetMapping("/api/me")
     MeResponse me(@AuthenticationPrincipal CurrentUser user) {
-        return new MeResponse(user.username(), user.role());
+        return new MeResponse(user.username(), user.role(), user.demo());
     }
 }

@@ -28,7 +28,7 @@ public class SecurityConfig {
                 .requestCache(c -> c.disable())
                 .addFilterBefore(new SessionCookieAuthenticationFilter(sessions, cookies), LogoutFilter.class)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/login", "/api/logout").permitAll()
+                        .requestMatchers("/api/login", "/api/logout", "/api/demo", "/api/demo/login").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll()) // the React app's static files

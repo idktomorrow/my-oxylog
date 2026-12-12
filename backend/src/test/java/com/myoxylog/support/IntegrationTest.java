@@ -28,6 +28,7 @@ import com.myoxylog.account.AdminAccountInitializer;
                 "app.admin.password=" + IntegrationTest.ADMIN_PASSWORD,
                 "app.recognition.provider=fake",
                 "app.photo.dir=build/test-photos",
+                "app.demo.enabled=true",
                 // Synthetic price for the fake AI, so cost limits can be tested with round numbers.
                 "app.quota.prices[" + FakeRecognizer.MODEL + "].input-per-mtok=1.00",
                 "app.quota.prices[" + FakeRecognizer.MODEL + "].output-per-mtok=5.00",

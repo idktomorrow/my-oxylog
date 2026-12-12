@@ -385,3 +385,33 @@ button.choice.selected {
 .reading-row > button {
   width: 100%;
 }
+
+/* ---- Demo account (체험 계정) ---- */
+
+.demo-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 1.25rem;
+  border-top: 2px solid #ccc;
+}
+
+.demo-entry p {
+  margin: 0;
+}
+
+.demo-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem 1.25rem;
+  background: #e8f1fb;
+  border-bottom: 3px solid #1a5fb4;
+  font-size: 1.15rem;
+  text-align: center;
+}
+
+.demo-banner strong {
+  font-size: 1.3rem;
+}

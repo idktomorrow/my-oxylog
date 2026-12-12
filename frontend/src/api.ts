@@ -1,4 +1,5 @@
-export type Me = { username: string; role: 'ADMIN' | 'USER' }
+/** `demo` is true for the shared 체험 계정 (synthetic data only). */
+export type Me = { username: string; role: 'ADMIN' | 'USER'; demo: boolean }
 
 export type LoginResult = { ok: true } | { ok: false; message: string }
 
@@ -26,6 +27,30 @@ export async function login(username: string, password: string): Promise<LoginRe
   if (res.ok) return { ok: true }
   const body = await res.json().catch(() => null)
   return { ok: false, message: body?.message ?? '잠시 뒤 다시 해 주세요.' }
+}
+
+/** Whether the "체험해 보기" (try the demo) button should be shown. */
+export async function fetchDemoEnabled(): Promise<boolean> {
+  try {
+    const res = await fetch('/api/demo')
+    if (!res.ok) return false
+    const body = await res.json()
+    return body.enabled === true
+  } catch {
+    return false
+  }
+}
+
+/** Logs into the shared demo account; no password. */
+export async function demoLogin(): Promise<LoginResult> {
+  let res: Response
+  try {
+    res = await fetch('/api/demo/login', { method: 'POST' })
+  } catch {
+    return { ok: false, message: NETWORK_ERROR }
+  }
+  if (res.ok) return { ok: true }
+  return { ok: false, message: '지금은 체험할 수 없어요. 잠시 뒤 다시 해 주세요.' }
 }
 
 export async function logout(): Promise<void> {

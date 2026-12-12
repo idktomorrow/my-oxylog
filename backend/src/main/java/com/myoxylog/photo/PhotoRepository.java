@@ -86,6 +86,17 @@ class PhotoRepository {
                 .update() == 1;
     }
 
+    /** Deletes all photos of the account and returns them so their files can be removed. */
+    List<Photo> deleteAllOf(long accountId) {
+        return jdbc.sql("""
+                delete from photo where account_id = ?
+                returning id, account_id, image_path, thumbnail_path
+                """)
+                .param(accountId)
+                .query(Photo.class)
+                .list();
+    }
+
     boolean isAttached(long photoId) {
         return jdbc.sql("select exists (select 1 from reading where photo_id = ?)")
                 .param(photoId)
