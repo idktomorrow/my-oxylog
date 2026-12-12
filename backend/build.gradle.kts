@@ -35,8 +35,14 @@ dependencies {
 
 // The React build (frontend/dist) is served by Spring as static content.
 // Run `npm run build` in ../frontend first; if dist is missing the backend still builds.
+// frontend/public (manifest, icons, service worker) is also copied directly, so the PWA files are
+// served (and tested) even without a frontend build; Vite copies the same files into dist.
 tasks.processResources {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     from("../frontend/dist") {
+        into("static")
+    }
+    from("../frontend/public") {
         into("static")
     }
 }
