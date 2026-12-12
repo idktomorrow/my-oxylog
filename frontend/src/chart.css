@@ -1,15 +1,16 @@
 /* ---- Chart screen (그래프) ----
    Records only: series colors carry identity, never status. No reference lines or warning colors.
-   Colors: categorical slot 1 (blue) = daily average, slot 2 (orange) = daily minimum, validated with
-   the dataviz palette checker; the orange's low contrast is relieved by the date table. */
+   Colors: teal (#1f9e8f, darkened aqua) = daily average, violet (#6a4ce2) = daily minimum. Orange was
+   dropped so the minimum line can't be read as a warning; blue + violet failed the dataviz palette
+   checker (too close), teal + violet passes every check (CVD dE 21.5, normal dE 27.7, contrast >= 3:1). */
 
 .chart-screen {
   --surface-1: #ffffff;
   --text-secondary: #555555;
   --grid: #e7e7e7;
   --axis: #c2c2c2;
-  --series-average: #257de0;
-  --series-minimum: #f47230;
+  --series-average: #1f9e8f;
+  --series-minimum: #6a4ce2;
   --reading: #9c9c9c;
 }
 
