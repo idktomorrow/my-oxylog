@@ -2,7 +2,9 @@ import { useState, type FormEvent } from 'react'
 import {
   ACTIVITY_LABELS,
   BREATHLESSNESS_LABELS,
+  deleteReading,
   saveReading,
+  type Reading,
   type Activity,
   type Breathlessness,
 } from './api'
@@ -20,18 +22,63 @@ function toNumberOrNull(text: string): number | null {
   return Number.isFinite(n) ? n : NaN
 }
 
-/** Manual entry of one reading. Vitals and time are needed; everything else may stay empty. */
-export function ReadingForm({ onSaved, onCancel }: { onSaved: () => void; onCancel: () => void }) {
-  const [spo2, setSpo2] = useState('')
-  const [pulse, setPulse] = useState('')
-  const [pi, setPi] = useState('')
+/**
+ * Manual entry of one reading, or fixing a saved one when `reading` is given (then it can also be
+ * deleted). Vitals and time are needed; everything else may stay empty.
+ */
+export function ReadingForm({
+  reading,
+  onSaved,
+  onDeleted,
+  onCancel,
+}: {
+  reading?: Reading
+  onSaved: () => void
+  onDeleted?: () => void
+  onCancel: () => void
+}) {
+  const [spo2, setSpo2] = useState(reading ? String(reading.spo2) : '')
+  const [pulse, setPulse] = useState(reading ? String(reading.pulse) : '')
+  const [pi, setPi] = useState(reading?.pi != null ? String(reading.pi) : '')
   const [openedAt] = useState(() => localDateTimeValue(new Date()))
-  const [measuredAt, setMeasuredAt] = useState(openedAt)
-  const [activity, setActivity] = useState<Activity | null>(null)
-  const [breathlessness, setBreathlessness] = useState<Breathlessness | null>(null)
-  const [oxygenInUse, setOxygenInUse] = useState<boolean | null>(null)
+  const [measuredAt, setMeasuredAt] = useState(() =>
+    reading ? localDateTimeValue(new Date(reading.measuredAt)) : openedAt,
+  )
+  const [activity, setActivity] = useState<Activity | null>(reading?.activity ?? null)
+  const [breathlessness, setBreathlessness] = useState<Breathlessness | null>(reading?.breathlessness ?? null)
+  const [oxygenInUse, setOxygenInUse] = useState<boolean | null>(reading?.oxygenInUse ?? null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
+
+  async function confirmDelete() {
+    if (!reading) return
+    setBusy(true)
+    setError(null)
+    const result = await deleteReading(reading.id)
+    setBusy(false)
+    if (result.ok) {
+      onDeleted?.()
+    } else {
+      setConfirmingDelete(false)
+      setError(result.message)
+    }
+  }
+
+  if (reading && confirmingDelete) {
+    return (
+      <main className="screen">
+        <h1>정말 지울까요?</h1>
+        <p className="delete-warning">지운 기록은 되살릴 수 없어요.</p>
+        <button type="button" className="danger" onClick={confirmDelete} disabled={busy}>
+          {busy ? '지우는 중이에요…' : '네, 지울게요'}
+        </button>
+        <button type="button" className="secondary" onClick={() => setConfirmingDelete(false)} disabled={busy}>
+          아니요, 안 지울게요
+        </button>
+      </main>
+    )
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -51,7 +98,7 @@ export function ReadingForm({ onSaved, onCancel }: { onSaved: () => void; onCanc
       activity,
       breathlessness,
       oxygenInUse,
-    })
+    }, reading?.id)
     setBusy(false)
     if (result.ok) onSaved()
     else setError(result.message)
@@ -59,7 +106,7 @@ export function ReadingForm({ onSaved, onCancel }: { onSaved: () => void; onCanc
 
   return (
     <main className="screen">
-      <h1>직접 입력</h1>
+      <h1>{reading ? '기록 고치기' : '직접 입력'}</h1>
       <form onSubmit={submit} noValidate>
         <div className="vitals-grid">
           <label htmlFor="spo2">산소포화도 (%)</label>
@@ -100,6 +147,11 @@ export function ReadingForm({ onSaved, onCancel }: { onSaved: () => void; onCanc
         <button type="button" className="secondary" onClick={onCancel} disabled={busy}>
           취소
         </button>
+        {reading && (
+          <button type="button" className="danger-outline" onClick={() => setConfirmingDelete(true)} disabled={busy}>
+            이 기록 지우기
+          </button>
+        )}
       </form>
     </main>
   )

@@ -77,11 +77,12 @@ export async function fetchTodaysReadings(): Promise<Reading[]> {
   return res.json()
 }
 
-export async function saveReading(reading: NewReading): Promise<SaveResult> {
+/** Saves a new reading, or fixes an existing one when `id` is given. */
+export async function saveReading(reading: NewReading, id?: number): Promise<SaveResult> {
   let res: Response
   try {
-    res = await fetch('/api/readings', {
-      method: 'POST',
+    res = await fetch(id === undefined ? '/api/readings' : `/api/readings/${id}`, {
+      method: id === undefined ? 'POST' : 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(reading),
     })
@@ -89,6 +90,20 @@ export async function saveReading(reading: NewReading): Promise<SaveResult> {
     return { ok: false, message: NETWORK_ERROR }
   }
   if (res.ok) return { ok: true, reading: await res.json() }
+  const body = await res.json().catch(() => null)
+  return { ok: false, message: body?.message ?? '잠시 뒤 다시 해 주세요.' }
+}
+
+export type DeleteResult = { ok: true } | { ok: false; message: string }
+
+export async function deleteReading(id: number): Promise<DeleteResult> {
+  let res: Response
+  try {
+    res = await fetch(`/api/readings/${id}`, { method: 'DELETE' })
+  } catch {
+    return { ok: false, message: NETWORK_ERROR }
+  }
+  if (res.ok) return { ok: true }
   const body = await res.json().catch(() => null)
   return { ok: false, message: body?.message ?? '잠시 뒤 다시 해 주세요.' }
 }
