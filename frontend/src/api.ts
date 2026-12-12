@@ -50,7 +50,8 @@ export async function demoLogin(): Promise<LoginResult> {
     return { ok: false, message: NETWORK_ERROR }
   }
   if (res.ok) return { ok: true }
-  return { ok: false, message: '지금은 체험할 수 없어요. 잠시 뒤 다시 해 주세요.' }
+  const body = await res.json().catch(() => null)
+  return { ok: false, message: body?.message ?? '지금은 체험할 수 없어요. 잠시 뒤 다시 해 주세요.' }
 }
 
 export async function logout(): Promise<void> {

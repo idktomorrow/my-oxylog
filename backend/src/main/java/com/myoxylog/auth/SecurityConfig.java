@@ -18,15 +18,17 @@ public class SecurityConfig {
     SecurityFilterChain securityFilterChain(HttpSecurity http, LoginSessions sessions, SessionCookies cookies)
             throws Exception {
         return http
-                // The session cookie is SameSite=Lax and the API only accepts JSON, so cross-site
-                // form posts cannot use it. No HttpSession: login state lives in login_session.
+                // No CSRF tokens: CrossSiteRequestFilter refuses changes asked for by other sites
+                // (Sec-Fetch-Site / Origin), on top of the SameSite=Lax cookie. Body-less posts such
+                // as the demo button need this. No HttpSession: login state lives in login_session.
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .formLogin(f -> f.disable())
                 .httpBasic(b -> b.disable())
                 .logout(l -> l.disable())
                 .requestCache(c -> c.disable())
-                .addFilterBefore(new SessionCookieAuthenticationFilter(sessions, cookies), LogoutFilter.class)
+                .addFilterBefore(new CrossSiteRequestFilter(), LogoutFilter.class)
+                .addFilterAfter(new SessionCookieAuthenticationFilter(sessions, cookies), CrossSiteRequestFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/login", "/api/logout", "/api/demo", "/api/demo/login").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
