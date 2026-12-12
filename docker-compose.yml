@@ -1,0 +1,36 @@
+# Local and server run the same file: `docker compose up --build`.
+# Values come from the untracked .env file (copy .env.example to .env).
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: oxylog
+      POSTGRES_USER: oxylog
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U oxylog -d oxylog"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  app:
+    build: .
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/oxylog
+      DB_USERNAME: oxylog
+      DB_PASSWORD: ${DB_PASSWORD}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:?Set ADMIN_USERNAME in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE:-false}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  db-data:
