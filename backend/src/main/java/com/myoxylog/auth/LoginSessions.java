@@ -89,6 +89,20 @@ public class LoginSessions {
                 .update();
     }
 
+    /** Ends the account's sessions beyond the {@code keep} most recently used (the shared demo account). */
+    public void keepMostRecent(long accountId, int keep) {
+        jdbc.sql("""
+                delete from login_session
+                where account_id = :account and token_hash not in (
+                    select token_hash from login_session where account_id = :account
+                    order by last_used_at desc, created_at desc
+                    limit :keep)
+                """)
+                .param("account", accountId)
+                .param("keep", keep)
+                .update();
+    }
+
     private static String hash(String token) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.US_ASCII));

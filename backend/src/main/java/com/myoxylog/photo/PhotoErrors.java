@@ -18,6 +18,12 @@ class PhotoErrors {
         return new ErrorResponse(e.getMessage());
     }
 
+    @ExceptionHandler(UploadRefusedException.class)
+    @ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
+    ErrorResponse refused(UploadRefusedException e) {
+        return new ErrorResponse(e.getMessage());
+    }
+
     @ExceptionHandler(MissingServletRequestPartException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     ErrorResponse missing() {

@@ -32,12 +32,15 @@ class PhotoController {
     private final PhotoRepository photos;
     private final PhotoStorage storage;
     private final AccountRepository accounts;
+    private final UploadAllowance allowance;
 
-    PhotoController(PhotoUploads uploads, PhotoRepository photos, PhotoStorage storage, AccountRepository accounts) {
+    PhotoController(PhotoUploads uploads, PhotoRepository photos, PhotoStorage storage, AccountRepository accounts,
+                    UploadAllowance allowance) {
         this.uploads = uploads;
         this.photos = photos;
         this.storage = storage;
         this.accounts = accounts;
+        this.allowance = allowance;
     }
 
     /**
@@ -46,12 +49,16 @@ class PhotoController {
      * the photo still attached ({@code photoId}).
      * status LIMIT_REACHED: a recognition limit was reached, so the AI was not asked — same as FAILED
      * for the screen: show {@code message}, then manual entry with the photo attached.
+     * 429 {message}: this user may not store more photos now (the demo account's limits).
      */
     record UploadResponse(long photoId, String status, Integer spo2, Integer pulse, BigDecimal pi, String message) {}
 
     @PostMapping("/api/photos")
     @ResponseStatus(HttpStatus.CREATED)
     UploadResponse upload(@AuthenticationPrincipal CurrentUser user, @RequestParam("photo") MultipartFile photo) {
+        allowance.refusal(user).ifPresent(message -> {
+            throw new UploadRefusedException(message);
+        });
         byte[] bytes;
         try {
             bytes = photo.getBytes();

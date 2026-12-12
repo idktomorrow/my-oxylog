@@ -99,6 +99,14 @@ public class Recognitions {
                 : RecognizedVitals.recognized(spo2, pulse, pi);
     }
 
+    /**
+     * How many recognitions the account started since {@code since}, including ones the provider
+     * could not answer (unlike the daily limit, which counts only answered ones).
+     */
+    public long attemptsSince(long accountId, Instant since) {
+        return repository.attemptsSince(accountId, since);
+    }
+
     /** The most recent recognition of a photo, if any. */
     public Optional<RecognizedVitals> latestFor(long photoId) {
         return repository.latestFor(photoId);

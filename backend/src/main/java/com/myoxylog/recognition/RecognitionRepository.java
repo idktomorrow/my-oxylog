@@ -57,6 +57,13 @@ class RecognitionRepository {
                 .single();
     }
 
+    long attemptsSince(long accountId, Instant since) {
+        return jdbc.sql("select count(*) from recognition where account_id = ? and created_at >= ?")
+                .params(accountId, Timestamp.from(since))
+                .query(Long.class)
+                .single();
+    }
+
     Optional<RecognizedVitals> latestFor(long photoId) {
         return jdbc.sql("""
                 select outcome, spo2, pulse, pi from recognition

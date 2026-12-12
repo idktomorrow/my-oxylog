@@ -13,6 +13,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.client.RestTestClient;
 
 import com.myoxylog.account.AdminAccountInitializer;
+import com.myoxylog.demo.DemoLoginLimiter;
 
 /**
  * Base class for HTTP-API integration tests.
@@ -58,10 +59,14 @@ public abstract class IntegrationTest {
     @Autowired
     private AdminAccountInitializer adminAccountInitializer;
 
+    @Autowired
+    private DemoLoginLimiter demoLoginLimiter;
+
     @BeforeEach
     void resetState() {
         clock.setInstant(TestInfrastructure.DEFAULT_NOW);
         recognizer.reset();
+        demoLoginLimiter.forgetAll();
         truncateAllTables();
         adminAccountInitializer.ensureAdminExists();
     }

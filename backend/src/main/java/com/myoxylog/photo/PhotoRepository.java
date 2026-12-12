@@ -97,6 +97,13 @@ class PhotoRepository {
                 .list();
     }
 
+    long countOf(long accountId) {
+        return jdbc.sql("select count(*) from photo where account_id = ?")
+                .param(accountId)
+                .query(Long.class)
+                .single();
+    }
+
     boolean isAttached(long photoId) {
         return jdbc.sql("select exists (select 1 from reading where photo_id = ?)")
                 .param(photoId)

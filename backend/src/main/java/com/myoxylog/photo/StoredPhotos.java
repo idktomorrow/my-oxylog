@@ -30,6 +30,11 @@ public class StoredPhotos {
         return photos.insert(accountId, files.imagePath(), files.thumbnailPath(), clock.instant());
     }
 
+    /** How many photos the account has stored, attached to a reading or not. */
+    public long countOf(long accountId) {
+        return photos.countOf(accountId);
+    }
+
     /** Deletes every photo of the account, files included. Readings that had one keep their values. */
     public void deleteAllOf(long accountId) {
         for (Photo photo : photos.deleteAllOf(accountId)) {

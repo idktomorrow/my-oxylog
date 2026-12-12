@@ -89,7 +89,7 @@ class DemoAccountTest extends IntegrationTest {
             assertThat(upload(session).status()).isEqualTo("RECOGNIZED");
         }
 
-        assertThat(upload(session).status()).isEqualTo("LIMIT_REACHED");
+        uploadRefused(session); // a visitor cannot keep storing photos once the readings are used up
         assertThat(recognizer.calls()).isEqualTo(10);
     }
 
@@ -158,7 +158,22 @@ class DemoAccountTest extends IntegrationTest {
         http.post().uri("/api/admin/demo/reset").cookie(SESSION_COOKIE, loginAsAdmin()).exchange()
                 .expectStatus().isNoContent();
 
-        assertThat(upload(session).status()).isEqualTo("LIMIT_REACHED");
+        uploadRefused(session);
+    }
+
+    private void uploadRefused(String session) {
+        var parts = new LinkedMultiValueMap<String, Object>();
+        parts.add("photo", new ByteArrayResource(SyntheticPhotos.jpeg(600, 400)) {
+            @Override
+            public String getFilename() {
+                return "synthetic.jpg";
+            }
+        });
+        http.post().uri("/api/photos").cookie(SESSION_COOKIE, session)
+                .contentType(MediaType.MULTIPART_FORM_DATA)
+                .body(parts)
+                .exchange()
+                .expectStatus().isEqualTo(429);
     }
 
     record Uploaded(long photoId, String status) {}
