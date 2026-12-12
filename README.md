@@ -40,6 +40,13 @@ cd backend && ./gradlew bootRun            # :8080, DB_URL/DB_PASSWORD/ADMIN_* �
 cd frontend && npm install && npm run dev  # :5173, /api 요청은 :8080으로 전달
 ```
 
+## 홈 화면 설치(PWA)
+
+- 설치에 필요한 파일은 `frontend/public/`에 있다: `manifest.webmanifest`, 아이콘 PNG, `sw.js`(서비스 워커).
+- 서비스 워커는 화면 파일(페이지, 스크립트, 아이콘)만 보관한다. `/api/` 응답(측정 기록, 사진, 로그인)은 절대 보관하지 않는다.
+- 설치는 HTTPS 또는 `localhost`에서만 된다. `npm run build` 후 Spring(:8080)으로 열어야 서비스 워커가 등록된다(개발 서버 :5173에서는 등록하지 않음).
+- 아이콘을 바꾸려면 `frontend/scripts/generate-icons.py`를 고친 뒤 `cd frontend && python scripts/generate-icons.py`.
+
 ## 테스트 방식
 
 - 테스트는 서버 HTTP API만 호출한다. `backend/src/test/java/com/myoxylog/support/IntegrationTest`를 상속하면

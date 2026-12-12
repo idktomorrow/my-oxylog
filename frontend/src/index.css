@@ -107,3 +107,21 @@ button.secondary {
   border-radius: 1rem;
   color: #444;
 }
+
+.offline-banner {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem 1.25rem;
+  background: #fff4d6;
+  border-bottom: 3px solid #a15c00;
+  color: #111;
+  font-size: 1.15rem;
+}
+
+.offline-banner strong {
+  font-size: 1.3rem;
+}
