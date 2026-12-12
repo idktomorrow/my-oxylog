@@ -99,6 +99,14 @@ export function ReadingForm({
 
   async function submit(e: FormEvent) {
     e.preventDefault()
+    const spo2Value = toNumberOrNull(spo2)
+    const pulseValue = toNumberOrNull(pulse)
+    for (const [name, value] of [['산소포화도', spo2Value], ['맥박', pulseValue]] as const) {
+      if (value !== null && !Number.isInteger(value)) {
+        setError(`${name}는 점 없이 숫자만 넣어 주세요. 예: 95`)
+        return
+      }
+    }
     const piValue = toNumberOrNull(pi)
     if (Number.isNaN(piValue)) {
       setError('PI는 숫자로 넣어 주세요. 모르면 비워 두세요.')
@@ -108,8 +116,8 @@ export function ReadingForm({
     setError(null)
     const result = await saveReading({
       // The server checks the ranges and explains any problem in plain words.
-      spo2: toNumberOrNull(spo2),
-      pulse: toNumberOrNull(pulse),
+      spo2: spo2Value,
+      pulse: pulseValue,
       pi: piValue,
       measuredAt: measuredAt ? new Date(measuredAt).toISOString() : null,
       activity,

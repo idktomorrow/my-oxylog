@@ -119,6 +119,24 @@ class ManualReadingTest extends IntegrationTest {
         today(session).expectBody().jsonPath("$.length()").isEqualTo(0);
     }
 
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("decimalVitals")
+    void aDecimalSpo2OrPulseIsRefusedRatherThanCutOff(String name, Map<String, Object> body) {
+        String session = loginAsAdmin();
+
+        create(session, body)
+                .expectStatus().isBadRequest()
+                .expectBody().jsonPath("$.message").isEqualTo("입력한 내용을 다시 확인해 주세요.");
+
+        today(session).expectBody().jsonPath("$.length()").isEqualTo(0);
+    }
+
+    static Stream<Arguments> decimalVitals() {
+        return Stream.of(
+                Arguments.of("SpO2 95.7", Map.of("measuredAt", "2026-01-15T08:30:00+09:00", "spo2", 95.7, "pulse", 72)),
+                Arguments.of("pulse 72.5", Map.of("measuredAt", "2026-01-15T08:30:00+09:00", "spo2", 95, "pulse", 72.5)));
+    }
+
     @Test
     void garbledInputIsNotSavedAndExplainedPlainly() {
         String session = loginAsAdmin();
