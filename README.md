@@ -21,6 +21,16 @@ docker compose up --build
 브라우저에서 <http://localhost:8080> 을 열고 `.env`의 `ADMIN_USERNAME` / `ADMIN_PASSWORD`로 로그인한다.
 관리자 계정은 처음 시작할 때 없으면 만들어진다. 끄려면 `docker compose down` (DB까지 지우려면 `-v`).
 
+## 사진 인식과 사진 보관
+
+- 사진을 올리면 AI가 측정값을 읽는다(인식). 기본은 Claude Haiku 5.5이고, `.env`의 `ANTHROPIC_API_KEY`에 키를 넣어야 한다
+  (Claude Console에서 만든다). 키가 없으면 사진은 저장되고 숫자는 직접 입력하게 된다.
+- 인식 공급자는 `RECOGNITION_PROVIDER`로 고른다(지금은 `claude`만 있음). 새 공급자는 `recognition.Recognizer`를 구현해 `RecognitionConfig`에 등록한다.
+- 사진은 EXIF(촬영 위치 등)를 지우고 검증용(약 200KB 이하)과 썸네일로 줄여 `PHOTO_DIR`(compose에서는 `photo-data` 볼륨)에 저장한다.
+  건강 정보이므로 **이 폴더(볼륨)를 백업 대상에 넣는다.** DB에는 파일 위치만 들어간다.
+- 올렸지만 저장하지 않은 사진은 24시간 뒤 지워진다(`app.photo.unconfirmed-retention`).
+- 테스트는 실제 AI를 부르지 않는다(`FakeRecognizer`). 테스트 사진은 코드로 만든 합성 이미지다.
+
 ## 개발
 
 테스트 (Docker가 켜져 있어야 한다. Testcontainers가 PostgreSQL 컨테이너를 띄운다):

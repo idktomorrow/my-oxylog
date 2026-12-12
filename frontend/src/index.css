@@ -289,3 +289,80 @@ button.choice.selected {
   color: #fff;
   border-color: #1a5fb4;
 }
+
+/* ---- Photo: reading progress and confirm screen ---- */
+
+.reading-photo-text {
+  font-size: 2rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.spinner {
+  width: 5rem;
+  height: 5rem;
+  border: 0.6rem solid #c9d6e8;
+  border-top-color: #1a5fb4;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 3s;
+  }
+}
+
+.photo-failed {
+  margin: 0;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: #fff4d6;
+  border: 3px solid #a15c00;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+/* Photo beside the numbers; the photo can be tapped to fill the width. */
+.confirm-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.confirm-photo {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  min-height: 0;
+  background: #111;
+  color: #fff;
+  border: 2px solid #555;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.confirm-photo img {
+  width: 100%;
+  height: auto;
+  max-height: 60vh;
+  object-fit: contain;
+  border-radius: 0.5rem;
+}
+
+.confirm-photo.enlarged {
+  grid-column: 1 / -1;
+}
+
+.confirm-photo-hint {
+  text-align: center;
+}

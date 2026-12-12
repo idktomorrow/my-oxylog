@@ -46,12 +46,22 @@ export type Reading = {
   activity: Activity | null
   breathlessness: Breathlessness | null
   oxygenInUse: boolean | null
+  /** Attached photo (측정 사진), if any. */
+  photoId: number | null
+  /** What the AI first read from the photo (인식값); never changes when the reading is fixed. */
+  recognizedSpo2: number | null
+  recognizedPulse: number | null
+  recognizedPi: number | null
 }
 
-export type NewReading = Omit<Reading, 'id' | 'measuredAt' | 'spo2' | 'pulse'> & {
+type ServerOnly = 'id' | 'measuredAt' | 'spo2' | 'pulse' | 'photoId' | 'recognizedSpo2' | 'recognizedPulse' | 'recognizedPi'
+
+export type NewReading = Omit<Reading, ServerOnly> & {
   measuredAt: string | null
   spo2: number | null
   pulse: number | null
+  /** New readings only: attach this uploaded photo (and what the AI read from it). */
+  photoId?: number
 }
 
 export type SaveResult = { ok: true; reading: Reading } | { ok: false; message: string }
@@ -106,4 +116,32 @@ export async function deleteReading(id: number): Promise<DeleteResult> {
   if (res.ok) return { ok: true }
   const body = await res.json().catch(() => null)
   return { ok: false, message: body?.message ?? '잠시 뒤 다시 해 주세요.' }
+}
+
+// ---- Photos (측정 사진) and recognition (인식) ----
+
+/** RECOGNIZED: show the numbers to check (some may be null). FAILED: say `message`, then manual entry. */
+export type PhotoUpload =
+  | { photoId: number; status: 'RECOGNIZED'; spo2: number | null; pulse: number | null; pi: number | null }
+  | { photoId: number; status: 'FAILED'; message: string }
+
+export type UploadResult = { ok: true; upload: PhotoUpload } | { ok: false; message: string }
+
+export function photoImageUrl(photoId: number): string {
+  return `/api/photos/${photoId}/image`
+}
+
+/** Uploads a photo of the oximeter screen; the server stores it and reads the numbers. */
+export async function uploadPhoto(file: File): Promise<UploadResult> {
+  const form = new FormData()
+  form.append('photo', file)
+  let res: Response
+  try {
+    res = await fetch('/api/photos', { method: 'POST', body: form })
+  } catch {
+    return { ok: false, message: NETWORK_ERROR }
+  }
+  if (res.ok) return { ok: true, upload: await res.json() }
+  const body = await res.json().catch(() => null)
+  return { ok: false, message: body?.message ?? '사진을 올리지 못했어요. 잠시 뒤 다시 해 주세요.' }
 }

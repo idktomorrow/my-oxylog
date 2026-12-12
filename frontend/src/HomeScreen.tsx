@@ -1,14 +1,44 @@
-import { useEffect, useState } from 'react'
-import { ACTIVITY_LABELS, BREATHLESSNESS_LABELS, fetchTodaysReadings, type Reading } from './api'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import {
+  ACTIVITY_LABELS,
+  BREATHLESSNESS_LABELS,
+  fetchTodaysReadings,
+  uploadPhoto,
+  type PhotoUpload,
+  type Reading,
+} from './api'
 import { ReadingForm } from './ReadingForm'
 
-type View = { kind: 'home' } | { kind: 'manualEntry' } | { kind: 'edit'; reading: Reading }
+type View =
+  | { kind: 'home' }
+  | { kind: 'manualEntry' }
+  | { kind: 'edit'; reading: Reading }
+  | { kind: 'reading-photo' }
+  | { kind: 'confirm'; photo: PhotoUpload }
 
 export function HomeScreen({ onLogout }: { onLogout: () => void }) {
   const [view, setView] = useState<View>({ kind: 'home' })
   const [readings, setReadings] = useState<Reading[] | null>(null)
   const [loadError, setLoadError] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const [photoError, setPhotoError] = useState<string | null>(null)
+  const cameraInput = useRef<HTMLInputElement>(null)
+  const galleryInput = useRef<HTMLInputElement>(null)
+
+  async function photoChosen(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = '' // so choosing the same photo again still triggers this
+    if (!file) return
+    setPhotoError(null)
+    setView({ kind: 'reading-photo' })
+    const result = await uploadPhoto(file)
+    if (result.ok) {
+      setView({ kind: 'confirm', photo: result.upload })
+    } else {
+      setView({ kind: 'home' })
+      setPhotoError(result.message)
+    }
+  }
 
   async function loadToday() {
     try {
@@ -39,6 +69,29 @@ export function HomeScreen({ onLogout }: { onLogout: () => void }) {
     return <ReadingForm onCancel={() => setView({ kind: 'home' })} onSaved={() => backHome('저장됐어요')} />
   }
 
+  if (view.kind === 'reading-photo') {
+    return (
+      <main className="screen center" aria-busy="true">
+        <div className="spinner" aria-hidden="true" />
+        <p className="reading-photo-text" role="status">
+          읽는 중이에요
+        </p>
+        <p className="hint">잠시만 기다려 주세요.</p>
+      </main>
+    )
+  }
+
+  if (view.kind === 'confirm') {
+    return (
+      <ReadingForm
+        key={view.photo.photoId}
+        photo={view.photo}
+        onCancel={() => setView({ kind: 'home' })}
+        onSaved={() => backHome('저장됐어요')}
+      />
+    )
+  }
+
   if (view.kind === 'edit') {
     return (
       <ReadingForm
@@ -59,10 +112,20 @@ export function HomeScreen({ onLogout }: { onLogout: () => void }) {
           {notice}
         </p>
       )}
-      {/* Photo recognition comes in a later ticket; the button keeps its place on the screen. */}
-      <button type="button" className="photo-button" disabled>
+      {photoError && (
+        <p className="error" role="alert">
+          {photoError}
+        </p>
+      )}
+      {/* capture opens the camera directly; the gallery input lets an earlier photo be picked. */}
+      <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={photoChosen} />
+      <input ref={galleryInput} type="file" accept="image/*" hidden onChange={photoChosen} />
+      <button type="button" className="photo-button" onClick={() => cameraInput.current?.click()}>
         사진 찍기
-        <span className="photo-button-sub">곧 쓸 수 있어요</span>
+        <span className="photo-button-sub">측정기 화면을 찍어 주세요</span>
+      </button>
+      <button type="button" className="secondary big" onClick={() => galleryInput.current?.click()}>
+        찍어 둔 사진 고르기
       </button>
       <button type="button" className="secondary big" onClick={() => setView({ kind: 'manualEntry' })}>
         직접 입력

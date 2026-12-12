@@ -3,7 +3,9 @@ import {
   ACTIVITY_LABELS,
   BREATHLESSNESS_LABELS,
   deleteReading,
+  photoImageUrl,
   saveReading,
+  type PhotoUpload,
   type Reading,
   type Activity,
   type Breathlessness,
@@ -24,22 +26,30 @@ function toNumberOrNull(text: string): number | null {
 
 /**
  * Manual entry of one reading, or fixing a saved one when `reading` is given (then it can also be
- * deleted). Vitals and time are needed; everything else may stay empty.
+ * deleted). With `photo` (just uploaded) the photo is shown beside the numbers the AI read, so they
+ * can be checked and fixed before saving; if nothing was read, the numbers are typed in by hand and
+ * the photo is still attached. Vitals and time are needed; everything else may stay empty.
  */
 export function ReadingForm({
   reading,
+  photo,
   onSaved,
   onDeleted,
   onCancel,
 }: {
   reading?: Reading
+  photo?: PhotoUpload
   onSaved: () => void
   onDeleted?: () => void
   onCancel: () => void
 }) {
-  const [spo2, setSpo2] = useState(reading ? String(reading.spo2) : '')
-  const [pulse, setPulse] = useState(reading ? String(reading.pulse) : '')
-  const [pi, setPi] = useState(reading?.pi != null ? String(reading.pi) : '')
+  const recognized = photo?.status === 'RECOGNIZED' ? photo : null
+  const initial = (saved: number | null | undefined, read: number | null | undefined) =>
+    saved != null ? String(saved) : read != null ? String(read) : ''
+  const [spo2, setSpo2] = useState(initial(reading?.spo2, recognized?.spo2))
+  const [pulse, setPulse] = useState(initial(reading?.pulse, recognized?.pulse))
+  const [pi, setPi] = useState(initial(reading?.pi, recognized?.pi))
+  const [photoEnlarged, setPhotoEnlarged] = useState(false)
   const [openedAt] = useState(() => localDateTimeValue(new Date()))
   const [measuredAt, setMeasuredAt] = useState(() =>
     reading ? localDateTimeValue(new Date(reading.measuredAt)) : openedAt,
@@ -98,6 +108,7 @@ export function ReadingForm({
       activity,
       breathlessness,
       oxygenInUse,
+      ...(photo && !reading ? { photoId: photo.photoId } : {}),
     }, reading?.id)
     setBusy(false)
     if (result.ok) onSaved()
@@ -106,15 +117,34 @@ export function ReadingForm({
 
   return (
     <main className="screen">
-      <h1>{reading ? '기록 고치기' : '직접 입력'}</h1>
+      <h1>{reading ? '기록 고치기' : recognized ? '숫자 확인' : '직접 입력'}</h1>
+      {photo?.status === 'FAILED' && (
+        <p className="photo-failed" role="status">
+          {photo.message}
+        </p>
+      )}
+      {recognized && <p className="hint">사진과 숫자가 같은지 봐 주세요. 다르면 고쳐 주세요.</p>}
       <form onSubmit={submit} noValidate>
-        <div className="vitals-grid">
-          <label htmlFor="spo2">산소포화도 (%)</label>
-          <input id="spo2" className="vital-input" inputMode="numeric" value={spo2} onChange={(e) => setSpo2(e.target.value)} />
-          <label htmlFor="pulse">맥박</label>
-          <input id="pulse" className="vital-input" inputMode="numeric" value={pulse} onChange={(e) => setPulse(e.target.value)} />
-          <label htmlFor="pi">PI (몰라도 돼요)</label>
-          <input id="pi" className="vital-input" inputMode="decimal" value={pi} onChange={(e) => setPi(e.target.value)} />
+        <div className={photo ? 'confirm-layout' : undefined}>
+          {photo && (
+            <button
+              type="button"
+              className={photoEnlarged ? 'confirm-photo enlarged' : 'confirm-photo'}
+              onClick={() => setPhotoEnlarged(!photoEnlarged)}
+              aria-label={photoEnlarged ? '사진 작게 보기' : '사진 크게 보기'}
+            >
+              <img src={photoImageUrl(photo.photoId)} alt="찍은 측정기 화면" />
+              <span className="confirm-photo-hint">{photoEnlarged ? '눌러서 작게' : '눌러서 크게'}</span>
+            </button>
+          )}
+          <div className="vitals-grid">
+            <label htmlFor="spo2">산소포화도 (%)</label>
+            <input id="spo2" className="vital-input" inputMode="numeric" value={spo2} onChange={(e) => setSpo2(e.target.value)} />
+            <label htmlFor="pulse">맥박</label>
+            <input id="pulse" className="vital-input" inputMode="numeric" value={pulse} onChange={(e) => setPulse(e.target.value)} />
+            <label htmlFor="pi">PI (몰라도 돼요)</label>
+            <input id="pi" className="vital-input" inputMode="decimal" value={pi} onChange={(e) => setPi(e.target.value)} />
+          </div>
         </div>
 
         <label htmlFor="measuredAt">잰 시각</label>
