@@ -46,6 +46,11 @@ public class Recognitions {
             log.warn("Recognition unavailable: {}", e.getMessage());
             usage = e.usage();
             result = RecognizedVitals.unavailable();
+        } catch (RuntimeException e) {
+            // Whatever went wrong, the user can still type the numbers in with the photo attached.
+            log.error("Recognition failed unexpectedly", e);
+            usage = null;
+            result = RecognizedVitals.unavailable();
         }
         repository.insert(accountId, photoId, provider, usage, result, clock.instant());
         return result;
