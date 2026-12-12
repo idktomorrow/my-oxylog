@@ -31,3 +31,64 @@ export async function login(username: string, password: string): Promise<LoginRe
 export async function logout(): Promise<void> {
   await fetch('/api/logout', { method: 'POST' })
 }
+
+// ---- Readings (측정 기록) ----
+
+export type Activity = 'REST' | 'DAILY_LIFE' | 'AFTER_EXERCISE' | 'AFTER_WAKING'
+export type Breathlessness = 'NONE' | 'SLIGHT' | 'MODERATE' | 'SEVERE'
+
+export type Reading = {
+  id: number
+  measuredAt: string // ISO instant
+  spo2: number
+  pulse: number
+  pi: number | null
+  activity: Activity | null
+  breathlessness: Breathlessness | null
+  oxygenInUse: boolean | null
+}
+
+export type NewReading = Omit<Reading, 'id' | 'measuredAt' | 'spo2' | 'pulse'> & {
+  measuredAt: string | null
+  spo2: number | null
+  pulse: number | null
+}
+
+export type SaveResult = { ok: true; reading: Reading } | { ok: false; message: string }
+
+export const ACTIVITY_LABELS: Record<Activity, string> = {
+  REST: '휴식',
+  DAILY_LIFE: '일상생활',
+  AFTER_EXERCISE: '운동·걷기 후',
+  AFTER_WAKING: '자고 일어나서',
+}
+
+export const BREATHLESSNESS_LABELS: Record<Breathlessness, string> = {
+  NONE: '평범',
+  SLIGHT: '약간 숨참',
+  MODERATE: '숨참',
+  SEVERE: '많이 숨참',
+}
+
+/** Today's readings (Korean time), oldest first. */
+export async function fetchTodaysReadings(): Promise<Reading[]> {
+  const res = await fetch('/api/readings')
+  if (!res.ok) throw new Error(`GET /api/readings ${res.status}`)
+  return res.json()
+}
+
+export async function saveReading(reading: NewReading): Promise<SaveResult> {
+  let res: Response
+  try {
+    res = await fetch('/api/readings', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(reading),
+    })
+  } catch {
+    return { ok: false, message: NETWORK_ERROR }
+  }
+  if (res.ok) return { ok: true, reading: await res.json() }
+  const body = await res.json().catch(() => null)
+  return { ok: false, message: body?.message ?? '잠시 뒤 다시 해 주세요.' }
+}

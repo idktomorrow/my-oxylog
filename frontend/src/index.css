@@ -125,3 +125,131 @@ button.secondary {
 .offline-banner strong {
   font-size: 1.3rem;
 }
+
+/* ---- Home: record buttons and today's list ---- */
+
+h2 {
+  font-size: 1.5rem;
+  margin: 0.5rem 0;
+}
+
+button.big {
+  min-height: 4.5rem;
+  font-size: 1.5rem;
+}
+
+.photo-button {
+  min-height: 9rem;
+  font-size: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  background: #1a5fb4;
+  color: #fff;
+  border: none;
+}
+
+.photo-button:disabled {
+  background: #c9d6e8;
+  color: #333;
+  cursor: default;
+}
+
+.photo-button-sub {
+  font-size: 1.1rem;
+  font-weight: 400;
+}
+
+.saved-notice {
+  margin: 0;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: #e3f4e5;
+  border: 3px solid #26a269;
+  font-size: 1.4rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.reading-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.reading-row {
+  padding: 0.75rem 1rem;
+  border: 2px solid #ccc;
+  border-radius: 0.75rem;
+}
+
+.reading-time {
+  font-weight: 700;
+  color: #444;
+}
+
+.reading-vitals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  font-size: 1.25rem;
+}
+
+.reading-vitals strong {
+  font-size: 1.75rem;
+}
+
+.reading-extras {
+  color: #444;
+}
+
+/* ---- Manual entry form ---- */
+
+.vitals-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.vital-input {
+  font-size: 2rem;
+  font-weight: 700;
+  min-height: 4rem;
+}
+
+.choice-group {
+  border: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+
+.choice-group legend {
+  font-size: 1.1rem;
+  font-weight: 700;
+  padding: 0;
+  margin-bottom: 0.5rem;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+button.choice {
+  background: #fff;
+  color: #111;
+  border: 2px solid #555;
+  font-size: 1.2rem;
+}
+
+button.choice.selected {
+  background: #1a5fb4;
+  color: #fff;
+  border-color: #1a5fb4;
+}
