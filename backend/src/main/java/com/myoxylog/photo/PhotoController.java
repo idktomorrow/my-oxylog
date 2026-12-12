@@ -4,12 +4,14 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.util.Optional;
 
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -18,6 +20,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.myoxylog.account.AccountRepository;
+import com.myoxylog.account.Role;
 import com.myoxylog.auth.CurrentUser;
 import com.myoxylog.recognition.RecognizedVitals;
 
@@ -27,11 +31,13 @@ class PhotoController {
     private final PhotoUploads uploads;
     private final PhotoRepository photos;
     private final PhotoStorage storage;
+    private final AccountRepository accounts;
 
-    PhotoController(PhotoUploads uploads, PhotoRepository photos, PhotoStorage storage) {
+    PhotoController(PhotoUploads uploads, PhotoRepository photos, PhotoStorage storage, AccountRepository accounts) {
         this.uploads = uploads;
         this.photos = photos;
         this.storage = storage;
+        this.accounts = accounts;
     }
 
     /**
@@ -73,20 +79,42 @@ class PhotoController {
         return new UploadResponse(photoId, "FAILED", null, null, null, message);
     }
 
-    /** Compressed verification image. Owner only; anyone else gets 404. */
+    /** Compressed verification image. See {@link #viewable} for who may see it; anyone else gets 404. */
     @GetMapping("/api/photos/{id}/image")
     ResponseEntity<byte[]> image(@AuthenticationPrincipal CurrentUser user, @PathVariable long id) {
-        return photos.findOwned(user.accountId(), id)
+        return viewable(user, id)
                 .map(p -> jpeg(storage.read(p.imagePath())))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
-    /** Thumbnail. Owner only; anyone else gets 404. */
+    /** Thumbnail. See {@link #viewable} for who may see it; anyone else gets 404. */
     @GetMapping("/api/photos/{id}/thumbnail")
     ResponseEntity<byte[]> thumbnail(@AuthenticationPrincipal CurrentUser user, @PathVariable long id) {
-        return photos.findOwned(user.accountId(), id)
+        return viewable(user, id)
                 .map(p -> jpeg(storage.read(p.thumbnailPath())))
                 .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    /**
+     * Deletes only the photo of one of the user's own readings (files included). The reading and the
+     * values the AI read stay. Someone else's reading, or one without a photo, gets 404. Admins have no
+     * way to do this for the accounts they manage: their access to photos is read-only.
+     */
+    @DeleteMapping("/api/readings/{readingId}/photo")
+    ResponseEntity<Void> deleteOfReading(@AuthenticationPrincipal CurrentUser user, @PathVariable long readingId) {
+        return photos.deleteOfOwnReading(user.accountId(), readingId)
+                .map(p -> {
+                    storage.delete(p.imagePath());
+                    storage.delete(p.thumbnailPath());
+                    return ResponseEntity.noContent().<Void>build();
+                })
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    /** The photo if the user owns it, or is the admin who made the owner's account (read-only). */
+    private Optional<Photo> viewable(CurrentUser user, long id) {
+        return photos.findById(id).filter(p -> p.accountId() == user.accountId()
+                || (user.role() == Role.ADMIN && accounts.findManaged(user.accountId(), p.accountId()).isPresent()));
     }
 
     private static ResponseEntity<byte[]> jpeg(byte[] bytes) {

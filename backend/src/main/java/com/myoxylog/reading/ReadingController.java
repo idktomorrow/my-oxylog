@@ -61,6 +61,12 @@ class ReadingController {
         }
     }
 
+    /** One of the user's own readings, with every item (측정 기록 상세). Someone else's looks missing. */
+    @GetMapping("/api/readings/{id}")
+    Reading detail(@AuthenticationPrincipal CurrentUser user, @PathVariable long id) {
+        return readings.findOwned(user.accountId(), id).orElseThrow(ReadingNotFoundException::new);
+    }
+
     /** Fixes every item of one of the user's own readings. Someone else's reading looks missing. */
     @PutMapping("/api/readings/{id}")
     Reading update(@AuthenticationPrincipal CurrentUser user, @PathVariable long id, @RequestBody NewReading body) {

@@ -1,17 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { ACTIVITY_LABELS, BREATHLESSNESS_LABELS, type Reading } from './api'
-import {
-  createAccount,
-  fetchManagedAccounts,
-  fetchManagedReadings,
-  resetPassword,
-  type ManagedAccount,
-} from './adminApi'
-
-/** Today in Korean time as YYYY-MM-DD. */
-function koreanToday(): string {
-  return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' })
-}
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { createAccount, fetchManagedAccounts, resetPassword, type ManagedAccount } from './adminApi'
+import { CalendarScreen } from './CalendarScreen'
+import { managedCalendar } from './calendarApi'
 
 /** Admin screen (ADR-0004): make accounts, reset passwords, look at (not change) readings. */
 export function AdminScreen({ onClose }: { onClose: () => void }) {
@@ -33,7 +23,7 @@ export function AdminScreen({ onClose }: { onClose: () => void }) {
   }, [])
 
   if (viewing) {
-    return <ManagedReadings account={viewing} onBack={() => setViewing(null)} />
+    return <ManagedCalendar account={viewing} onBack={() => setViewing(null)} />
   }
 
   return (
@@ -142,60 +132,16 @@ function AccountRow({ account, onView }: { account: ManagedAccount; onView: () =
   )
 }
 
-/** Read-only list of one day's readings of a managed account. */
-function ManagedReadings({ account, onBack }: { account: ManagedAccount; onBack: () => void }) {
-  const [date, setDate] = useState(koreanToday)
-  const [readings, setReadings] = useState<Reading[] | null>(null)
-  const [loadError, setLoadError] = useState(false)
-
-  useEffect(() => {
-    let cancelled = false
-    fetchManagedReadings(account.id, date)
-      .then((r) => {
-        if (!cancelled) {
-          setReadings(r)
-          setLoadError(false)
-        }
-      })
-      .catch(() => !cancelled && setLoadError(true))
-    return () => {
-      cancelled = true
-    }
-  }, [account.id, date])
-
+/** Read-only calendar of an account this admin made: same screens as the owner's, without changes. */
+function ManagedCalendar({ account, onBack }: { account: ManagedAccount; onBack: () => void }) {
+  const source = useMemo(() => managedCalendar(account.id), [account.id])
   return (
-    <main className="screen">
-      <h1>{account.username}님의 기록</h1>
-      <button type="button" className="secondary" onClick={onBack}>
-        관리자 화면으로
-      </button>
-      <label htmlFor="managed-date">날짜</label>
-      <input id="managed-date" type="date" value={date} max={koreanToday()} onChange={(e) => e.target.value && setDate(e.target.value)} />
-      {loadError && <p className="error">기록을 불러오지 못했어요.</p>}
-      {readings !== null && readings.length === 0 && <p className="hint">이 날은 기록이 없어요.</p>}
-      <ul className="reading-list">
-        {readings?.map((r) => (
-          <li key={r.id} className="reading-row">
-            <div className="reading-time">
-              {new Date(r.measuredAt).toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Seoul' })}
-            </div>
-            <div className="reading-vitals">
-              <span>산소 <strong>{r.spo2}</strong>%</span>
-              <span>맥박 <strong>{r.pulse}</strong></span>
-              {r.pi !== null && <span>PI <strong>{r.pi}</strong></span>}
-            </div>
-            <div className="reading-extras">
-              {[
-                r.activity && ACTIVITY_LABELS[r.activity],
-                r.breathlessness && BREATHLESSNESS_LABELS[r.breathlessness],
-                r.oxygenInUse === true ? '산소 켬' : r.oxygenInUse === false ? '산소 끔' : null,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </div>
-          </li>
-        ))}
-      </ul>
-    </main>
+    <CalendarScreen
+      title={`${account.username}님의 기록`}
+      source={source}
+      readOnly
+      onBack={onBack}
+      backLabel="관리자 화면으로"
+    />
   )
 }

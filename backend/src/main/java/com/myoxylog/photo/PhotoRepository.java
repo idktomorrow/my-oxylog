@@ -39,6 +39,31 @@ class PhotoRepository {
                 .optional();
     }
 
+    /** Any photo by id, whoever owns it. Callers decide who may see it. */
+    Optional<Photo> findById(long photoId) {
+        return jdbc.sql("select id, account_id, image_path, thumbnail_path from photo where id = ?")
+                .param(photoId)
+                .query(Photo.class)
+                .optional();
+    }
+
+    /**
+     * Deletes the photo of one of the account's own readings. The reading stays; its photo_id becomes
+     * null (foreign key), and its recognized values are kept. Returns the deleted photo so its files
+     * can be removed; empty when the reading is not the account's or has no photo.
+     */
+    Optional<Photo> deleteOfOwnReading(long accountId, long readingId) {
+        return jdbc.sql("""
+                delete from photo p
+                using reading r
+                where r.id = ? and r.account_id = ? and p.id = r.photo_id
+                returning p.id, p.account_id, p.image_path, p.thumbnail_path
+                """)
+                .params(readingId, accountId)
+                .query(Photo.class)
+                .optional();
+    }
+
     /** Photos uploaded before {@code before} that no reading uses. */
     List<Photo> findUnattachedBefore(Instant before) {
         return jdbc.sql("""
