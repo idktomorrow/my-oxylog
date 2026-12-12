@@ -4,15 +4,21 @@
   max-width: 40rem;
 }
 
+/* Month title on its own row, the two buttons side by side below it: fits a phone-width screen. */
 .month-nav {
-  display: flex;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   align-items: center;
-  justify-content: space-between;
   gap: 0.5rem;
 }
 
+.month-nav .month-title {
+  grid-column: 1 / -1;
+  order: -1;
+}
+
 .month-nav button {
-  flex: 0 0 auto;
+  min-width: 0;
   padding-left: 0.75rem;
   padding-right: 0.75rem;
 }
@@ -23,13 +29,14 @@
 
 .month-title {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: 1.25rem;
+  white-space: nowrap;
   text-align: center;
 }
 
 .calendar-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 0.25rem;
 }
 

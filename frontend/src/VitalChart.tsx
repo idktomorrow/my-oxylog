@@ -98,7 +98,10 @@ export function VitalChart({
   const timeX = (iso: string) => MARGIN.left + ((Date.parse(iso) - rangeStart) / DAY_MS) * columnW
   const y = (v: number) => MARGIN.top + plotH - ((v - lo) / (hi - lo)) * plotH
 
-  const labelEvery = days.length <= 7 ? 1 : Math.ceil(days.length / 5)
+  // About four date labels fit under a phone-width chart without overlapping.
+  const labelEvery = Math.max(1, Math.ceil(days.length / 4))
+  const last = days.length - 1
+  const showLabel = (i: number) => i % labelEvery === 0 || (i === last && last % labelEvery >= labelEvery / 2)
   const dotR = days.length <= 7 ? 5 : 4
   const unit = vital === 'spo2' ? '%' : ''
 
@@ -118,7 +121,7 @@ export function VitalChart({
         <line x1={MARGIN.left} x2={width - MARGIN.right} y1={MARGIN.top + plotH} y2={MARGIN.top + plotH}
               className="axis" />
         {days.map((day, i) =>
-          i % labelEvery === 0 || i === days.length - 1 ? (
+          showLabel(i) ? (
             <text key={day.date} x={dayX(i)} y={HEIGHT - 12} className="tick" textAnchor="middle">
               {shortDate(day.date)}
             </text>
