@@ -17,6 +17,12 @@ class ReadingErrors {
         return new ErrorResponse(e.getMessage());
     }
 
+    @ExceptionHandler(ReadingNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    ErrorResponse notFound(ReadingNotFoundException e) {
+        return new ErrorResponse(e.getMessage());
+    }
+
     /** Body is not valid JSON, a number is not a number, or an option is not one of the known values. */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)

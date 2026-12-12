@@ -9,8 +9,11 @@ import java.util.Optional;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -39,6 +42,24 @@ class ReadingController {
         var input = ReadingRules.check(body.measuredAt(), body.spo2(), body.pulse(), body.pi(),
                 body.activity(), body.breathlessness(), body.oxygenInUse(), clock.instant());
         return readings.insert(user.accountId(), input, clock.instant());
+    }
+
+    /** Fixes every item of one of the user's own readings. Someone else's reading looks missing. */
+    @PutMapping("/api/readings/{id}")
+    Reading update(@AuthenticationPrincipal CurrentUser user, @PathVariable long id, @RequestBody NewReading body) {
+        var input = ReadingRules.check(body.measuredAt(), body.spo2(), body.pulse(), body.pi(),
+                body.activity(), body.breathlessness(), body.oxygenInUse(), clock.instant());
+        return readings.update(user.accountId(), id, input, clock.instant())
+                .orElseThrow(ReadingNotFoundException::new);
+    }
+
+    /** Deletes one of the user's own readings. Someone else's reading looks missing. */
+    @DeleteMapping("/api/readings/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@AuthenticationPrincipal CurrentUser user, @PathVariable long id) {
+        if (!readings.delete(user.accountId(), id)) {
+            throw new ReadingNotFoundException();
+        }
     }
 
     /** Readings of one day in Korean time (default: today), oldest first. */
