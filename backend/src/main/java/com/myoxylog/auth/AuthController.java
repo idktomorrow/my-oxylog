@@ -24,13 +24,15 @@ class AuthController {
     private final PasswordEncoder passwordEncoder;
     private final LoginSessions sessions;
     private final SessionCookies cookies;
+    private final LoginLockout lockout;
 
     AuthController(AccountRepository accounts, PasswordEncoder passwordEncoder,
-                   LoginSessions sessions, SessionCookies cookies) {
+                   LoginSessions sessions, SessionCookies cookies, LoginLockout lockout) {
         this.accounts = accounts;
         this.passwordEncoder = passwordEncoder;
         this.sessions = sessions;
         this.cookies = cookies;
+        this.lockout = lockout;
     }
 
     record LoginRequest(String username, String password) {}
@@ -41,13 +43,25 @@ class AuthController {
 
     @PostMapping("/api/login")
     ResponseEntity<?> login(@RequestBody LoginRequest request, HttpServletResponse response) {
-        var account = accounts.findByUsername(request.username() == null ? "" : request.username().trim())
+        String username = request.username() == null ? "" : request.username().trim();
+        var lockedUntil = lockout.lockedUntil(username);
+        if (lockedUntil.isPresent()) {
+            return locked(lockedUntil.get());
+        }
+        var account = accounts.findByUsername(username)
                 .filter(a -> request.password() != null && passwordEncoder.matches(request.password(), a.passwordHash()));
         if (account.isEmpty()) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ErrorResponse(WRONG_CREDENTIALS));
+            return lockout.recordFailure(username)
+                    .map(this::locked)
+                    .orElseGet(() -> ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ErrorResponse(WRONG_CREDENTIALS)));
         }
+        lockout.recordSuccess(username);
         cookies.write(response, sessions.start(account.get().id()));
         return ResponseEntity.noContent().build();
+    }
+
+    private ResponseEntity<ErrorResponse> locked(java.time.Instant until) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(new ErrorResponse(lockout.lockedMessage(until)));
     }
 
     @PostMapping("/api/logout")
