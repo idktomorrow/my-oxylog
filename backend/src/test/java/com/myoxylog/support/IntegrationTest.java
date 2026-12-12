@@ -79,7 +79,7 @@ public abstract class IntegrationTest {
                 .orElseThrow(() -> new AssertionError("no " + SESSION_COOKIE + " cookie in response"));
     }
 
-    protected record LoginBody(String username, String password) {}
+    public record LoginBody(String username, String password) {}
 
     private void truncateAllTables() {
         List<String> tables = jdbc.sql("""

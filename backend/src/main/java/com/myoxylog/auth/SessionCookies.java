@@ -39,8 +39,9 @@ public class SessionCookies {
         response.addHeader(HttpHeaders.SET_COOKIE, cookie(token, properties.idleTimeout().toSeconds()));
     }
 
+    /** Removes the cookie, replacing any refresh already added earlier in the same request. */
     public void clear(HttpServletResponse response) {
-        response.addHeader(HttpHeaders.SET_COOKIE, cookie("", 0));
+        response.setHeader(HttpHeaders.SET_COOKIE, cookie("", 0));
     }
 
     private String cookie(String value, long maxAgeSeconds) {
