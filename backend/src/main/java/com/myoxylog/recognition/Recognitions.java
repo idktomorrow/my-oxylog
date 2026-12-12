@@ -23,19 +23,29 @@ public class Recognitions {
     private static final BigDecimal PI_MAX = new BigDecimal("30");
 
     private final Recognizer recognizer;
+    private final RecognitionLimits limits;
     private final RecognitionRepository repository;
     private final Clock clock;
     private final String provider;
 
-    Recognitions(Recognizer recognizer, RecognitionRepository repository, Clock clock,
+    Recognitions(Recognizer recognizer, RecognitionLimits limits, RecognitionRepository repository, Clock clock,
                  @Value("${app.recognition.provider:claude}") String provider) {
         this.recognizer = recognizer;
+        this.limits = limits;
         this.repository = repository;
         this.clock = clock;
         this.provider = provider;
     }
 
+    /**
+     * Reads the photo, unless a recognition limit is reached: then the provider is not asked, nothing
+     * is recorded, and the outcome says which limit.
+     */
     public RecognizedVitals recognize(long accountId, long photoId, byte[] jpeg) {
+        var reached = limits.reached(accountId);
+        if (reached.isPresent()) {
+            return RecognizedVitals.limitReached(reached.get());
+        }
         RecognizedVitals result;
         TokenUsage usage;
         try {

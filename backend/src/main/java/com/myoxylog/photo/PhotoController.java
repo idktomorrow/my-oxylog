@@ -38,6 +38,8 @@ class PhotoController {
      * status RECOGNIZED: at least one value was read (unread ones are null) — show the confirm screen.
      * status FAILED: nothing could be read — {@code message} says so plainly; go to manual entry with
      * the photo still attached ({@code photoId}).
+     * status LIMIT_REACHED: a recognition limit was reached, so the AI was not asked — same as FAILED
+     * for the screen: show {@code message}, then manual entry with the photo attached.
      */
     record UploadResponse(long photoId, String status, Integer spo2, Integer pulse, BigDecimal pi, String message) {}
 
@@ -56,7 +58,15 @@ class PhotoController {
             case RECOGNIZED -> new UploadResponse(uploaded.photoId(), "RECOGNIZED", v.spo2(), v.pulse(), v.pi(), null);
             case UNREADABLE -> failed(uploaded.photoId(), "사진에서 숫자를 읽지 못했어요. 숫자를 직접 넣어 주세요.");
             case UNAVAILABLE -> failed(uploaded.photoId(), "지금은 사진을 읽을 수 없어요. 숫자를 직접 넣어 주세요.");
+            case LIMIT_REACHED_TODAY -> limitReached(uploaded.photoId(),
+                    "오늘은 사진으로 읽을 수 있는 횟수를 다 썼어요. 오늘은 숫자를 직접 넣어 주세요.");
+            case LIMIT_REACHED_THIS_MONTH -> limitReached(uploaded.photoId(),
+                    "이번 달은 사진으로 더 읽을 수 없어요. 숫자를 직접 넣어 주세요.");
         };
+    }
+
+    private static UploadResponse limitReached(long photoId, String message) {
+        return new UploadResponse(photoId, "LIMIT_REACHED", null, null, null, message);
     }
 
     private static UploadResponse failed(long photoId, String message) {

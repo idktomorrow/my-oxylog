@@ -1,6 +1,7 @@
 package com.myoxylog.support;
 
 import java.math.BigDecimal;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.myoxylog.recognition.RecognitionResult;
 import com.myoxylog.recognition.RecognitionUnavailableException;
@@ -16,18 +17,35 @@ public final class FakeRecognizer implements Recognizer {
     public static final String MODEL = "fake-model";
 
     private volatile Behavior behavior;
+    private volatile long inputTokens;
+    private volatile long outputTokens;
+    private final AtomicInteger calls = new AtomicInteger();
 
     public FakeRecognizer() {
         reset();
     }
 
     public void reset() {
-        behavior = jpeg -> new RecognitionResult(95, 72, new BigDecimal("3.4"), new TokenUsage(MODEL, 1500, 40));
+        inputTokens = 1500;
+        outputTokens = 40;
+        calls.set(0);
+        reads(95, 72, new BigDecimal("3.4"));
+    }
+
+    /** Next recognitions report this token usage (what cost is computed from). */
+    public void usesTokens(long input, long output) {
+        inputTokens = input;
+        outputTokens = output;
+    }
+
+    /** How many times the AI was asked to read a photo since the test began. */
+    public int calls() {
+        return calls.get();
     }
 
     /** Next recognitions read these values; pass null for a value the AI could not read. */
     public void reads(Integer spo2, Integer pulse, BigDecimal pi) {
-        behavior = jpeg -> new RecognitionResult(spo2, pulse, pi, new TokenUsage(MODEL, 1500, 40));
+        behavior = jpeg -> new RecognitionResult(spo2, pulse, pi, new TokenUsage(MODEL, inputTokens, outputTokens));
     }
 
     /** Next recognitions read nothing at all from the photo. */
@@ -44,6 +62,7 @@ public final class FakeRecognizer implements Recognizer {
 
     @Override
     public RecognitionResult recognize(byte[] jpeg) {
+        calls.incrementAndGet();
         return behavior.recognize(jpeg);
     }
 

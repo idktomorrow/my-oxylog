@@ -120,10 +120,14 @@ export async function deleteReading(id: number): Promise<DeleteResult> {
 
 // ---- Photos (측정 사진) and recognition (인식) ----
 
-/** RECOGNIZED: show the numbers to check (some may be null). FAILED: say `message`, then manual entry. */
+/**
+ * RECOGNIZED: show the numbers to check (some may be null). FAILED (nothing read) and LIMIT_REACHED
+ * (today's or this month's recognitions are used up, so the AI was not asked): say `message`, then
+ * manual entry with the photo attached.
+ */
 export type PhotoUpload =
   | { photoId: number; status: 'RECOGNIZED'; spo2: number | null; pulse: number | null; pi: number | null }
-  | { photoId: number; status: 'FAILED'; message: string }
+  | { photoId: number; status: 'FAILED' | 'LIMIT_REACHED'; message: string }
 
 export type UploadResult = { ok: true; upload: PhotoUpload } | { ok: false; message: string }
 

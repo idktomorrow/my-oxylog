@@ -29,6 +29,8 @@ services:
       RECOGNITION_PROVIDER: ${RECOGNITION_PROVIDER:-claude}
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       RECOGNITION_MODEL: ${RECOGNITION_MODEL:-claude-haiku-5-5}
+      RECOGNITION_DAILY_LIMIT: ${RECOGNITION_DAILY_LIMIT:-30}
+      RECOGNITION_MONTHLY_BUDGET_USD: ${RECOGNITION_MONTHLY_BUDGET_USD:-5.00}
     volumes:
       # Measurement photos (health data): include this volume in backups (ADR-0005).
       - photo-data:/app/data/photos

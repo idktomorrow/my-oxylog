@@ -118,7 +118,7 @@ export function ReadingForm({
   return (
     <main className="screen">
       <h1>{reading ? '기록 고치기' : recognized ? '숫자 확인' : '직접 입력'}</h1>
-      {photo?.status === 'FAILED' && (
+      {photo && photo.status !== 'RECOGNIZED' && (
         <p className="photo-failed" role="status">
           {photo.message}
         </p>

@@ -29,6 +29,10 @@ docker compose up --build
 - 사진은 EXIF(촬영 위치 등)를 지우고 검증용(약 200KB 이하)과 썸네일로 줄여 `PHOTO_DIR`(compose에서는 `photo-data` 볼륨)에 저장한다.
   건강 정보이므로 **이 폴더(볼륨)를 백업 대상에 넣는다.** DB에는 파일 위치만 들어간다.
 - 올렸지만 저장하지 않은 사진은 24시간 뒤 지워진다(`app.photo.unconfirmed-retention`).
+- 인식 한도: 계정마다 하루(한국 시간 자정 기준) `RECOGNITION_DAILY_LIMIT`회(기본 30), 모든 계정을 합친 한 달(한국 시간 달력 기준) AI 비용
+  `RECOGNITION_MONTHLY_BUDGET_USD`달러(기본 5)까지. 넘으면 AI를 부르지 않고 "오늘은 숫자를 직접 넣어 주세요"라고 안내한 뒤 사진을 붙인 채 직접 입력으로 넘어간다.
+  비용은 저장된 토큰 사용량 × `app.quota.prices`의 모델별 가격으로 계산한다. **인식 모델을 바꾸면 그 모델 가격도 넣어야 한다**(가격이 없으면 인식이 멈춘다).
+  계정별 하루 한도는 `quota.AccountDailyLimits.set(계정, 횟수)`(DB `account.recognition_daily_limit`, 비우면 기본값)로 정한다.
 - 테스트는 실제 AI를 부르지 않는다(`FakeRecognizer`). 테스트 사진은 코드로 만든 합성 이미지다.
 
 ## 개발
