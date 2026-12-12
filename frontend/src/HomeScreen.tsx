@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react'
 import { ACTIVITY_LABELS, BREATHLESSNESS_LABELS, fetchTodaysReadings, type Reading } from './api'
 import { ReadingForm } from './ReadingForm'
+import { ChartScreen } from './ChartScreen'
 
-type View = 'home' | 'manualEntry'
+type View = { kind: 'home' } | { kind: 'manualEntry' } | { kind: 'edit'; reading: Reading } | { kind: 'chart' }
 
 export function HomeScreen({ onLogout }: { onLogout: () => void }) {
-  const [view, setView] = useState<View>('home')
+  const [view, setView] = useState<View>({ kind: 'home' })
   const [readings, setReadings] = useState<Reading[] | null>(null)
   const [loadError, setLoadError] = useState(false)
-  const [savedNotice, setSavedNotice] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
 
   async function loadToday() {
     try {
@@ -24,20 +25,33 @@ export function HomeScreen({ onLogout }: { onLogout: () => void }) {
   }, [])
 
   useEffect(() => {
-    if (!savedNotice) return
-    const timer = setTimeout(() => setSavedNotice(false), 4000)
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(null), 4000)
     return () => clearTimeout(timer)
-  }, [savedNotice])
+  }, [notice])
 
-  if (view === 'manualEntry') {
+  if (view.kind === 'chart') {
+    return <ChartScreen onBack={() => setView({ kind: 'home' })} />
+  }
+
+  function backHome(message: string) {
+    setView({ kind: 'home' })
+    setNotice(message)
+    loadToday()
+  }
+
+  if (view.kind === 'manualEntry') {
+    return <ReadingForm onCancel={() => setView({ kind: 'home' })} onSaved={() => backHome('저장됐어요')} />
+  }
+
+  if (view.kind === 'edit') {
     return (
       <ReadingForm
-        onCancel={() => setView('home')}
-        onSaved={() => {
-          setView('home')
-          setSavedNotice(true)
-          loadToday()
-        }}
+        key={view.reading.id}
+        reading={view.reading}
+        onCancel={() => setView({ kind: 'home' })}
+        onSaved={() => backHome('고쳤어요')}
+        onDeleted={() => backHome('지웠어요')}
       />
     )
   }
@@ -45,9 +59,9 @@ export function HomeScreen({ onLogout }: { onLogout: () => void }) {
   return (
     <main className="screen">
       <h1>산소 기록</h1>
-      {savedNotice && (
+      {notice && (
         <p className="saved-notice" role="status">
-          저장됐어요
+          {notice}
         </p>
       )}
       {/* Photo recognition comes in a later ticket; the button keeps its place on the screen. */}
@@ -55,8 +69,11 @@ export function HomeScreen({ onLogout }: { onLogout: () => void }) {
         사진 찍기
         <span className="photo-button-sub">곧 쓸 수 있어요</span>
       </button>
-      <button type="button" className="secondary big" onClick={() => setView('manualEntry')}>
+      <button type="button" className="secondary big" onClick={() => setView({ kind: 'manualEntry' })}>
         직접 입력
+      </button>
+      <button type="button" className="secondary big" onClick={() => setView({ kind: 'chart' })}>
+        그래프 보기
       </button>
 
       <section className="today">
@@ -64,11 +81,14 @@ export function HomeScreen({ onLogout }: { onLogout: () => void }) {
         {loadError && <p className="error">기록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>}
         {readings !== null && readings.length === 0 && <p className="hint">오늘은 아직 기록이 없어요.</p>}
         {readings !== null && readings.length > 0 && (
-          <ul className="reading-list">
-            {readings.map((r) => (
-              <ReadingRow key={r.id} reading={r} />
-            ))}
-          </ul>
+          <>
+            <p className="hint">기록을 누르면 고치거나 지울 수 있어요.</p>
+            <ul className="reading-list">
+              {readings.map((r) => (
+                <ReadingRow key={r.id} reading={r} onOpen={() => setView({ kind: 'edit', reading: r })} />
+              ))}
+            </ul>
+          </>
         )}
       </section>
 
@@ -79,7 +99,7 @@ export function HomeScreen({ onLogout }: { onLogout: () => void }) {
   )
 }
 
-function ReadingRow({ reading }: { reading: Reading }) {
+function ReadingRow({ reading, onOpen }: { reading: Reading; onOpen: () => void }) {
   const time = new Date(reading.measuredAt).toLocaleTimeString('ko-KR', {
     hour: 'numeric',
     minute: '2-digit',
@@ -91,22 +111,25 @@ function ReadingRow({ reading }: { reading: Reading }) {
     reading.oxygenInUse === true ? '산소 켬' : reading.oxygenInUse === false ? '산소 끔' : null,
   ].filter(Boolean)
   return (
-    <li className="reading-row">
-      <div className="reading-time">{time}</div>
-      <div className="reading-vitals">
-        <span>
-          산소 <strong>{reading.spo2}</strong>%
-        </span>
-        <span>
-          맥박 <strong>{reading.pulse}</strong>
-        </span>
-        {reading.pi !== null && (
+    <li>
+      <button type="button" className="reading-row" onClick={onOpen}>
+        <div className="reading-time">{time}</div>
+        <div className="reading-vitals">
           <span>
-            PI <strong>{reading.pi}</strong>
+            산소 <strong>{reading.spo2}</strong>%
           </span>
-        )}
-      </div>
-      {extras.length > 0 && <div className="reading-extras">{extras.join(' · ')}</div>}
+          <span>
+            맥박 <strong>{reading.pulse}</strong>
+          </span>
+          {reading.pi !== null && (
+            <span>
+              PI <strong>{reading.pi}</strong>
+            </span>
+          )}
+        </div>
+        {extras.length > 0 && <div className="reading-extras">{extras.join(' · ')}</div>}
+        <div className="reading-open">고치기 · 지우기 ›</div>
+      </button>
     </li>
   )
 }
