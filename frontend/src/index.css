@@ -1,0 +1,109 @@
+/* Designed for an older adult: large text, large tap targets, strong contrast. */
+:root {
+  font-family: system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  font-size: 22px;
+  line-height: 1.5;
+  color: #111;
+  background: #fff;
+  -webkit-text-size-adjust: 100%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.screen {
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.center {
+  min-height: 60vh;
+  justify-content: center;
+  align-items: center;
+}
+
+h1 {
+  font-size: 2rem;
+  margin: 0.5rem 0;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+label {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-top: 0.5rem;
+}
+
+input {
+  font-size: 1.25rem;
+  min-height: 3.25rem;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid #555;
+  border-radius: 0.5rem;
+}
+
+input:focus {
+  outline: 3px solid #1a5fb4;
+  outline-offset: 2px;
+}
+
+button {
+  font-size: 1.25rem;
+  font-weight: 700;
+  min-height: 3.75rem;
+  border-radius: 0.75rem;
+  cursor: pointer;
+}
+
+button.primary {
+  margin-top: 1rem;
+  background: #1a5fb4;
+  color: #fff;
+  border: none;
+}
+
+button.primary:disabled {
+  background: #6b8fbf;
+}
+
+button.secondary {
+  background: #fff;
+  color: #111;
+  border: 2px solid #555;
+}
+
+.error {
+  color: #a51d2d;
+  font-weight: 700;
+  margin: 0.5rem 0 0;
+}
+
+.hint {
+  color: #444;
+}
+
+.placeholder {
+  min-height: 12rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1rem;
+  border: 3px dashed #999;
+  border-radius: 1rem;
+  color: #444;
+}
