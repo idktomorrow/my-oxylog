@@ -185,6 +185,26 @@ class PhotoRecognitionTest extends IntegrationTest {
     }
 
     @Test
+    void aFiftyMegapixelPhotoFromAModernPhoneIsStoredTurnedTheRightWay() {
+        // The test JVM has a small heap (build.gradle.kts), like the server: decoding every pixel
+        // of a 48 MP photo at full size does not fit.
+        String session = loginAsAdmin();
+        byte[] original = SyntheticPhotos.withExif(SyntheticPhotos.bigJpeg(8000, 6000), 6);
+
+        var uploaded = uploadOk(session, original);
+
+        byte[] stored = photoBytes(session, uploaded.photoId(), "image").expectStatus().isOk()
+                .expectBody(byte[].class).returnResult().getResponseBody();
+        assertThat(SyntheticPhotos.containsExif(stored)).isFalse();
+        var image = SyntheticPhotos.decode(stored);
+        assertThat(image.getHeight()).isGreaterThan(image.getWidth());
+        assertThat(image.getHeight()).isLessThanOrEqualTo(1600).isGreaterThanOrEqualTo(800);
+        int x = image.getWidth() - 2;
+        assertThat(red(image.getRGB(x, 3))).isGreaterThan(150);
+        assertThat(blue(image.getRGB(x, image.getHeight() - 4))).isGreaterThan(150);
+    }
+
+    @Test
     void storedPhotosAreCompressedToAVerificationImageAndAThumbnail() {
         String session = loginAsAdmin();
 

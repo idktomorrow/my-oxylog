@@ -11,6 +11,7 @@ import java.io.UncheckedIOException;
 
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
+import javax.imageio.ImageReadParam;
 import javax.imageio.ImageReader;
 import javax.imageio.ImageWriteParam;
 import javax.imageio.ImageWriter;
@@ -28,6 +29,9 @@ import com.drew.metadata.exif.ExifIFD0Directory;
  * Turns an uploaded photo into the two stored sizes (ADR-0005): a compressed verification image
  * (about 100–200KB) and a thumbnail. The picture is first turned the way the phone was held
  * (EXIF orientation), then re-encoded from pixels only, so no EXIF (location, camera...) survives.
+ *
+ * <p>Memory: phone photos can be 50 MP. They are never decoded at full size: the decoder skips
+ * pixels (source subsampling) so the picture comes out at most about twice the stored size.
  */
 @Component
 class PhotoImages {
@@ -45,7 +49,7 @@ class PhotoImages {
 
     Processed process(byte[] upload) {
         BufferedImage decoded = decode(upload);
-        BufferedImage upright = toRgb(applyOrientation(decoded, orientationOf(upload)));
+        BufferedImage upright = applyOrientation(toRgb(decoded), orientationOf(upload));
         return new Processed(compressedImage(upright), jpeg(scaleDown(upright, THUMBNAIL_MAX_EDGE), 0.75f));
     }
 
@@ -58,10 +62,16 @@ class PhotoImages {
             ImageReader reader = readers.next();
             try {
                 reader.setInput(in, true, true);
-                if ((long) reader.getWidth(0) * reader.getHeight(0) > MAX_PIXELS) {
+                int width = reader.getWidth(0), height = reader.getHeight(0);
+                if ((long) width * height > MAX_PIXELS) {
                     throw new InvalidPhotoException("사진이 너무 커요. 다른 사진으로 해 주세요.");
                 }
-                return reader.read(0);
+                // Keep every n-th pixel so the long edge is still at least 2 × IMAGE_MAX_EDGE (the
+                // smooth scale-down after that keeps digits sharp), never the whole picture.
+                int step = Math.max(1, Math.max(width, height) / (2 * IMAGE_MAX_EDGE));
+                ImageReadParam param = reader.getDefaultReadParam();
+                param.setSourceSubsampling(step, step, 0, 0);
+                return reader.read(0, param);
             } finally {
                 reader.dispose();
             }

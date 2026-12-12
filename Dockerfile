@@ -21,4 +21,6 @@ USER app
 WORKDIR /app
 COPY --from=backend /app/backend/build/libs/my-oxylog-*-SNAPSHOT.jar app.jar
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+# Heap follows the container's memory (75% of it) instead of the JVM's small default share, so photo
+# processing has room on a small server. Out of memory → exit, and Docker restarts the app.
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-XX:+ExitOnOutOfMemoryError", "-jar", "/app/app.jar"]

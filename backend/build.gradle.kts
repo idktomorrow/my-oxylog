@@ -51,4 +51,6 @@ tasks.processResources {
 
 tasks.test {
     useJUnitPlatform()
+    // A small heap like the server's, so photo processing that needs too much memory fails in tests.
+    maxHeapSize = "384m"
 }

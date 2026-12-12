@@ -47,6 +47,23 @@ public final class SyntheticPhotos {
         return encode(image);
     }
 
+    /**
+     * A big, smooth JPEG like a modern phone camera takes (e.g. 8000×6000 = 48 MP) that stays small
+     * as a file. Same red/blue strip along the top as {@link #jpeg}.
+     */
+    public static byte[] bigJpeg(int width, int height) {
+        var image = new BufferedImage(width, height, BufferedImage.TYPE_3BYTE_BGR);
+        Graphics2D g = image.createGraphics();
+        g.setPaint(new GradientPaint(0, 0, new Color(20, 20, 30), width, height, new Color(60, 60, 80)));
+        g.fillRect(0, 0, width, height);
+        g.setColor(new Color(220, 30, 30));
+        g.fillRect(0, 0, width / 2, height / 8);
+        g.setColor(new Color(30, 30, 220));
+        g.fillRect(width / 2, 0, width - width / 2, height / 8);
+        g.dispose();
+        return encode(image);
+    }
+
     public static BufferedImage decode(byte[] bytes) {
         try {
             BufferedImage image = ImageIO.read(new ByteArrayInputStream(bytes));
