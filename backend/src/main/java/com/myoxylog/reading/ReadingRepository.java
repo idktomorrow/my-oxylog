@@ -63,6 +63,14 @@ public class ReadingRepository {
                 .optional();
     }
 
+    /** One of the account's own readings. Empty when it does not exist or is someone else's. */
+    Optional<Reading> findOwned(long accountId, long id) {
+        return jdbc.sql("select %s from reading where id = ? and account_id = ?".formatted(COLUMNS))
+                .params(id, accountId)
+                .query(Reading.class)
+                .optional();
+    }
+
     /** Deletes one of the account's own readings. False when it does not exist or is someone else's. */
     boolean delete(long accountId, long id) {
         return jdbc.sql("delete from reading where id = ? and account_id = ?")

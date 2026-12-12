@@ -9,6 +9,8 @@ import {
 } from './api'
 import { ReadingForm } from './ReadingForm'
 import { ChartScreen } from './ChartScreen'
+import { CalendarScreen } from './CalendarScreen'
+import { ownCalendar } from './calendarApi'
 
 type View =
   | { kind: 'home' }
@@ -17,6 +19,7 @@ type View =
   | { kind: 'reading-photo' }
   | { kind: 'confirm'; photo: PhotoUpload }
   | { kind: 'chart' }
+  | { kind: 'calendar' }
 
 export function HomeScreen({ onLogout }: { onLogout: () => void }) {
   const [view, setView] = useState<View>({ kind: 'home' })
@@ -63,6 +66,19 @@ export function HomeScreen({ onLogout }: { onLogout: () => void }) {
 
   if (view.kind === 'chart') {
     return <ChartScreen onBack={() => setView({ kind: 'home' })} />
+  }
+
+  if (view.kind === 'calendar') {
+    return (
+      <CalendarScreen
+        title="달력"
+        source={ownCalendar}
+        onBack={() => {
+          setView({ kind: 'home' })
+          loadToday() // a reading may have been fixed or deleted from the calendar
+        }}
+      />
+    )
   }
 
   function backHome(message: string) {
@@ -135,6 +151,9 @@ export function HomeScreen({ onLogout }: { onLogout: () => void }) {
       </button>
       <button type="button" className="secondary big" onClick={() => setView({ kind: 'manualEntry' })}>
         직접 입력
+      </button>
+      <button type="button" className="secondary big" onClick={() => setView({ kind: 'calendar' })}>
+        달력 보기
       </button>
       <button type="button" className="secondary big" onClick={() => setView({ kind: 'chart' })}>
         그래프 보기
