@@ -43,6 +43,30 @@ class LoginTest extends IntegrationTest {
     }
 
     @Test
+    void anUnknownUsernameTakesAboutAsLongAsAWrongPasswordSoNobodyCanTellWhichNamesExist() {
+        long known = medianFailureNanos(i -> ADMIN_USERNAME);           // 3 tries: stays under the lockout
+        long unknown = medianFailureNanos(i -> "nobody-" + i);
+
+        // Checking a password (bcrypt) dominates; skipping it for unknown names is what this catches.
+        assertThat(unknown).isGreaterThan(known / 3);
+    }
+
+    private long medianFailureNanos(java.util.function.IntFunction<String> username) {
+        long[] times = new long[3];
+        for (int i = 0; i < times.length; i++) {
+            long start = System.nanoTime();
+            http.post().uri("/api/login")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(new LoginBody(username.apply(i), "not-the-password"))
+                    .exchange()
+                    .expectStatus().isUnauthorized();
+            times[i] = System.nanoTime() - start;
+        }
+        java.util.Arrays.sort(times);
+        return times[1];
+    }
+
+    @Test
     void apiRequiresLogin() {
         http.get().uri("/api/me")
                 .exchange()

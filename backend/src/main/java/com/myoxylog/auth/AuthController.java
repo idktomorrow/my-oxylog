@@ -25,6 +25,8 @@ class AuthController {
     private final LoginSessions sessions;
     private final SessionCookies cookies;
     private final LoginLockout lockout;
+    /** Checked against when the username does not exist, so that answer takes as long as a wrong password. */
+    private final String dummyPasswordHash;
 
     AuthController(AccountRepository accounts, PasswordEncoder passwordEncoder,
                    LoginSessions sessions, SessionCookies cookies, LoginLockout lockout) {
@@ -33,6 +35,7 @@ class AuthController {
         this.sessions = sessions;
         this.cookies = cookies;
         this.lockout = lockout;
+        this.dummyPasswordHash = passwordEncoder.encode("no-account-has-this-password");
     }
 
     record LoginRequest(String username, String password) {}
@@ -48,8 +51,11 @@ class AuthController {
         if (lockedUntil.isPresent()) {
             return locked(lockedUntil.get());
         }
-        var account = accounts.findByUsername(username)
-                .filter(a -> request.password() != null && passwordEncoder.matches(request.password(), a.passwordHash()));
+        String password = request.password() == null ? "" : request.password();
+        var found = accounts.findByUsername(username);
+        // Always check one password, even for an unknown username, so timing does not tell which exist.
+        boolean matches = passwordEncoder.matches(password, found.map(a -> a.passwordHash()).orElse(dummyPasswordHash));
+        var account = found.filter(a -> matches && request.password() != null);
         if (account.isEmpty()) {
             return lockout.recordFailure(username)
                     .map(this::locked)
