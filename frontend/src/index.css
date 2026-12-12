@@ -1,0 +1,430 @@
+/* Designed for an older adult: large text, large tap targets, strong contrast. */
+:root {
+  font-family: system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  font-size: 22px;
+  line-height: 1.5;
+  color: #111;
+  background: #fff;
+  -webkit-text-size-adjust: 100%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  /* Break Korean text between words, never in the middle of one. */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.screen {
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.center {
+  min-height: 60vh;
+  justify-content: center;
+  align-items: center;
+}
+
+h1 {
+  font-size: 2rem;
+  margin: 0.5rem 0;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+label {
+  font-size: 1.1rem;
+  font-weight: 700;
+  margin-top: 0.5rem;
+}
+
+input {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 1.25rem;
+  min-height: 3.25rem;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid #555;
+  border-radius: 0.5rem;
+}
+
+input:focus {
+  outline: 3px solid #1a5fb4;
+  outline-offset: 2px;
+}
+
+button {
+  font-size: 1.25rem;
+  font-weight: 700;
+  min-height: 3.75rem;
+  border-radius: 0.75rem;
+  cursor: pointer;
+}
+
+button.primary {
+  margin-top: 1rem;
+  background: #1a5fb4;
+  color: #fff;
+  border: none;
+}
+
+button.primary:disabled {
+  background: #6b8fbf;
+}
+
+button.secondary {
+  background: #fff;
+  color: #111;
+  border: 2px solid #555;
+}
+
+.error {
+  color: #a51d2d;
+  font-weight: 700;
+  margin: 0.5rem 0 0;
+}
+
+.hint {
+  color: #444;
+}
+
+.placeholder {
+  min-height: 12rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 1rem;
+  border: 3px dashed #999;
+  border-radius: 1rem;
+  color: #444;
+}
+
+.offline-banner {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem 1.25rem;
+  background: #fff4d6;
+  border-bottom: 3px solid #a15c00;
+  color: #111;
+  font-size: 1.15rem;
+}
+
+.offline-banner strong {
+  font-size: 1.3rem;
+}
+
+/* ---- Home: record buttons and today's list ---- */
+
+h2 {
+  font-size: 1.5rem;
+  margin: 0.5rem 0;
+}
+
+button.big {
+  min-height: 4.5rem;
+  font-size: 1.5rem;
+}
+
+.photo-button {
+  min-height: 9rem;
+  font-size: 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  background: #1a5fb4;
+  color: #fff;
+  border: none;
+}
+
+.photo-button:disabled {
+  background: #c9d6e8;
+  color: #333;
+  cursor: default;
+}
+
+.photo-button-sub {
+  font-size: 1.1rem;
+  font-weight: 400;
+}
+
+.saved-notice {
+  margin: 0;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: #e3f4e5;
+  border: 3px solid #26a269;
+  font-size: 1.4rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.reading-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.reading-row {
+  display: block;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  padding: 0.75rem 1rem;
+  border: 2px solid #999;
+  border-radius: 0.75rem;
+}
+
+.reading-open {
+  margin-top: 0.25rem;
+  color: #1a5fb4;
+  font-weight: 700;
+}
+
+/* ---- Delete ---- */
+
+button.danger {
+  background: #a51d2d;
+  color: #fff;
+  border: none;
+}
+
+button.danger:disabled {
+  background: #c97a84;
+}
+
+button.danger-outline {
+  margin-top: 1.5rem;
+  background: #fff;
+  color: #a51d2d;
+  border: 2px solid #a51d2d;
+}
+
+.delete-warning {
+  font-size: 1.25rem;
+  margin: 0;
+}
+
+.reading-time {
+  font-weight: 700;
+  color: #444;
+}
+
+.reading-vitals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  font-size: 1.25rem;
+}
+
+.reading-vitals strong {
+  font-size: 1.75rem;
+}
+
+.reading-extras {
+  color: #444;
+}
+
+/* ---- Manual entry form ---- */
+
+.vitals-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.vital-input {
+  font-size: 2rem;
+  font-weight: 700;
+  min-height: 4rem;
+}
+
+.choice-group {
+  border: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+}
+
+.choice-group legend {
+  font-size: 1.1rem;
+  font-weight: 700;
+  padding: 0;
+  margin-bottom: 0.5rem;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+button.choice {
+  background: #fff;
+  color: #111;
+  border: 2px solid #555;
+  font-size: 1.2rem;
+}
+
+button.choice.selected {
+  background: #1a5fb4;
+  color: #fff;
+  border-color: #1a5fb4;
+}
+
+/* ---- Photo: reading progress and confirm screen ---- */
+
+.reading-photo-text {
+  font-size: 2rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+.spinner {
+  width: 5rem;
+  height: 5rem;
+  border: 0.6rem solid #c9d6e8;
+  border-top-color: #1a5fb4;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 3s;
+  }
+}
+
+.photo-failed {
+  margin: 0;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  background: #fff4d6;
+  border: 3px solid #a15c00;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+/* Photo beside the numbers; the photo can be tapped to fill the width. */
+.confirm-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.confirm-photo {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  min-height: 0;
+  background: #111;
+  color: #fff;
+  border: 2px solid #555;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.confirm-photo img {
+  width: 100%;
+  height: auto;
+  max-height: 60vh;
+  object-fit: contain;
+  border-radius: 0.5rem;
+}
+
+.confirm-photo.enlarged {
+  grid-column: 1 / -1;
+}
+
+.confirm-photo-hint {
+  text-align: center;
+}
+
+/* ---- Admin screen (admins only) ---- */
+
+.admin-bar {
+  max-width: 32rem;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 0;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.reading-row form,
+.reading-row > button {
+  margin-top: 0.5rem;
+}
+
+.reading-row > button {
+  width: 100%;
+}
+
+/* ---- Demo account (체험 계정) ---- */
+
+.demo-entry {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
+  padding-top: 1.25rem;
+  border-top: 2px solid #ccc;
+}
+
+.demo-entry p {
+  margin: 0;
+}
+
+.demo-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem 1.25rem;
+  background: #e8f1fb;
+  border-bottom: 3px solid #1a5fb4;
+  font-size: 1.15rem;
+  text-align: center;
+}
+
+.demo-banner strong {
+  font-size: 1.3rem;
+}
+
+/* The date-and-time box holds the longest text ("2026-12-12 오후 02:15"); a slightly smaller size keeps the time visible on a phone. */
+input[type='datetime-local'] {
+  width: 100%;
+  font-size: 1.05rem;
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+}

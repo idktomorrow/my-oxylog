@@ -1,0 +1,233 @@
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import {
+  ACTIVITY_LABELS,
+  BREATHLESSNESS_LABELS,
+  fetchTodaysReadings,
+  uploadPhoto,
+  type PhotoUpload,
+  type Reading,
+} from './api'
+import { ReadingForm } from './ReadingForm'
+import { ChartScreen } from './ChartScreen'
+import { CalendarScreen } from './CalendarScreen'
+import { ownCalendar } from './calendarApi'
+
+type View =
+  | { kind: 'home' }
+  | { kind: 'manualEntry' }
+  | { kind: 'edit'; reading: Reading }
+  | { kind: 'reading-photo' }
+  | { kind: 'confirm'; photo: PhotoUpload; takenAt: Date | null }
+  | { kind: 'chart' }
+  | { kind: 'calendar' }
+
+/**
+ * When the photo was taken, to prefill the reading's time: what the photo itself says, else the
+ * file's date (a gallery photo keeps its own), never a time in the future. Null: use now.
+ */
+function photoTakenAt(upload: PhotoUpload, file: File): Date | null {
+  const now = Date.now()
+  if (upload.capturedAt) {
+    const captured = new Date(upload.capturedAt)
+    if (!Number.isNaN(captured.getTime()) && captured.getTime() <= now) return captured
+  }
+  if (file.lastModified > 0 && file.lastModified <= now) return new Date(file.lastModified)
+  return null
+}
+
+export function HomeScreen({ onLogout }: { onLogout: () => void }) {
+  const [view, setView] = useState<View>({ kind: 'home' })
+  const [readings, setReadings] = useState<Reading[] | null>(null)
+  const [loadError, setLoadError] = useState(false)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [photoError, setPhotoError] = useState<string | null>(null)
+  const cameraInput = useRef<HTMLInputElement>(null)
+  const galleryInput = useRef<HTMLInputElement>(null)
+
+  async function photoChosen(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = '' // so choosing the same photo again still triggers this
+    if (!file) return
+    setPhotoError(null)
+    setView({ kind: 'reading-photo' })
+    const result = await uploadPhoto(file)
+    if (result.ok) {
+      setView({ kind: 'confirm', photo: result.upload, takenAt: photoTakenAt(result.upload, file) })
+    } else {
+      setView({ kind: 'home' })
+      setPhotoError(result.message)
+    }
+  }
+
+  async function loadToday() {
+    try {
+      setReadings(await fetchTodaysReadings())
+      setLoadError(false)
+    } catch {
+      setLoadError(true)
+    }
+  }
+
+  useEffect(() => {
+    loadToday()
+  }, [])
+
+  useEffect(() => {
+    if (!notice) return
+    const timer = setTimeout(() => setNotice(null), 4000)
+    return () => clearTimeout(timer)
+  }, [notice])
+
+  if (view.kind === 'chart') {
+    return <ChartScreen onBack={() => setView({ kind: 'home' })} />
+  }
+
+  if (view.kind === 'calendar') {
+    return (
+      <CalendarScreen
+        title="달력"
+        source={ownCalendar}
+        onBack={() => {
+          setView({ kind: 'home' })
+          loadToday() // a reading may have been fixed or deleted from the calendar
+        }}
+      />
+    )
+  }
+
+  function backHome(message: string) {
+    setView({ kind: 'home' })
+    setNotice(message)
+    loadToday()
+  }
+
+  if (view.kind === 'manualEntry') {
+    return <ReadingForm onCancel={() => setView({ kind: 'home' })} onSaved={() => backHome('저장됐어요')} />
+  }
+
+  if (view.kind === 'reading-photo') {
+    return (
+      <main className="screen center" aria-busy="true">
+        <div className="spinner" aria-hidden="true" />
+        <p className="reading-photo-text" role="status">
+          읽는 중이에요
+        </p>
+        <p className="hint">잠시만 기다려 주세요.</p>
+      </main>
+    )
+  }
+
+  if (view.kind === 'confirm') {
+    return (
+      <ReadingForm
+        key={view.photo.photoId}
+        photo={view.photo}
+        photoTakenAt={view.takenAt}
+        onCancel={() => setView({ kind: 'home' })}
+        onSaved={() => backHome('저장됐어요')}
+      />
+    )
+  }
+
+  if (view.kind === 'edit') {
+    return (
+      <ReadingForm
+        key={view.reading.id}
+        reading={view.reading}
+        onCancel={() => setView({ kind: 'home' })}
+        onSaved={() => backHome('고쳤어요')}
+        onDeleted={() => backHome('지웠어요')}
+      />
+    )
+  }
+
+  return (
+    <main className="screen">
+      <h1>산소 기록</h1>
+      {notice && (
+        <p className="saved-notice" role="status">
+          {notice}
+        </p>
+      )}
+      {photoError && (
+        <p className="error" role="alert">
+          {photoError}
+        </p>
+      )}
+      {/* capture opens the camera directly; the gallery input lets an earlier photo be picked. */}
+      <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={photoChosen} />
+      <input ref={galleryInput} type="file" accept="image/*" hidden onChange={photoChosen} />
+      <button type="button" className="photo-button" onClick={() => cameraInput.current?.click()}>
+        사진 찍기
+        <span className="photo-button-sub">측정기 화면을 찍어 주세요</span>
+      </button>
+      <button type="button" className="secondary big" onClick={() => galleryInput.current?.click()}>
+        찍어 둔 사진 고르기
+      </button>
+      <button type="button" className="secondary big" onClick={() => setView({ kind: 'manualEntry' })}>
+        직접 입력
+      </button>
+      <button type="button" className="secondary big" onClick={() => setView({ kind: 'calendar' })}>
+        달력 보기
+      </button>
+      <button type="button" className="secondary big" onClick={() => setView({ kind: 'chart' })}>
+        그래프 보기
+      </button>
+
+      <section className="today">
+        <h2>오늘 측정 기록</h2>
+        {loadError && <p className="error">기록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>}
+        {readings !== null && readings.length === 0 && <p className="hint">오늘은 아직 기록이 없어요.</p>}
+        {readings !== null && readings.length > 0 && (
+          <>
+            <p className="hint">기록을 누르면 고치거나 지울 수 있어요.</p>
+            <ul className="reading-list">
+              {readings.map((r) => (
+                <ReadingRow key={r.id} reading={r} onOpen={() => setView({ kind: 'edit', reading: r })} />
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+
+      <button type="button" className="secondary" onClick={onLogout}>
+        로그아웃
+      </button>
+    </main>
+  )
+}
+
+function ReadingRow({ reading, onOpen }: { reading: Reading; onOpen: () => void }) {
+  const time = new Date(reading.measuredAt).toLocaleTimeString('ko-KR', {
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone: 'Asia/Seoul',
+  })
+  const extras = [
+    reading.activity && ACTIVITY_LABELS[reading.activity],
+    reading.breathlessness && BREATHLESSNESS_LABELS[reading.breathlessness],
+    reading.oxygenInUse === true ? '산소 켬' : reading.oxygenInUse === false ? '산소 끔' : null,
+  ].filter(Boolean)
+  return (
+    <li>
+      <button type="button" className="reading-row" onClick={onOpen}>
+        <div className="reading-time">{time}</div>
+        <div className="reading-vitals">
+          <span>
+            산소 <strong>{reading.spo2}</strong>%
+          </span>
+          <span>
+            맥박 <strong>{reading.pulse}</strong>
+          </span>
+          {reading.pi !== null && (
+            <span>
+              PI <strong>{reading.pi}</strong>
+            </span>
+          )}
+        </div>
+        {extras.length > 0 && <div className="reading-extras">{extras.join(' · ')}</div>}
+        <div className="reading-open">고치기 · 지우기 ›</div>
+      </button>
+    </li>
+  )
+}
