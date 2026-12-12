@@ -33,12 +33,15 @@ function toNumberOrNull(text: string): number | null {
 export function ReadingForm({
   reading,
   photo,
+  photoTakenAt,
   onSaved,
   onDeleted,
   onCancel,
 }: {
   reading?: Reading
   photo?: PhotoUpload
+  /** When the photo was taken (never in the future); the time starts there instead of now. */
+  photoTakenAt?: Date | null
   onSaved: () => void
   onDeleted?: () => void
   onCancel: () => void
@@ -52,7 +55,11 @@ export function ReadingForm({
   const [photoEnlarged, setPhotoEnlarged] = useState(false)
   const [openedAt] = useState(() => localDateTimeValue(new Date()))
   const [measuredAt, setMeasuredAt] = useState(() =>
-    reading ? localDateTimeValue(new Date(reading.measuredAt)) : openedAt,
+    reading
+      ? localDateTimeValue(new Date(reading.measuredAt))
+      : photoTakenAt && photoTakenAt.getTime() <= Date.now()
+        ? localDateTimeValue(photoTakenAt)
+        : openedAt,
   )
   const [activity, setActivity] = useState<Activity | null>(reading?.activity ?? null)
   const [breathlessness, setBreathlessness] = useState<Breathlessness | null>(reading?.breathlessness ?? null)

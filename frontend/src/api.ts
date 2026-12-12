@@ -151,9 +151,13 @@ export async function deleteReading(id: number): Promise<DeleteResult> {
  * (today's or this month's recognitions are used up, so the AI was not asked): say `message`, then
  * manual entry with the photo attached.
  */
-export type PhotoUpload =
+export type PhotoUpload = (
   | { photoId: number; status: 'RECOGNIZED'; spo2: number | null; pulse: number | null; pi: number | null }
   | { photoId: number; status: 'FAILED' | 'LIMIT_REACHED'; message: string }
+) & {
+  /** When the photo was taken, from the photo itself (ISO instant); null when it does not say. */
+  capturedAt: string | null
+}
 
 export type UploadResult = { ok: true; upload: PhotoUpload } | { ok: false; message: string }
 

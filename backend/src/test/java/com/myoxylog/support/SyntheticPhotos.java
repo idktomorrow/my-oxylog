@@ -82,7 +82,16 @@ public final class SyntheticPhotos {
      * fake GPS position, like a phone camera would write.
      */
     public static byte[] withExif(byte[] jpeg, int orientation) {
-        byte[] app1 = exifSegment(orientation);
+        return withExif(jpeg, orientation, null, null);
+    }
+
+    /**
+     * Like {@link #withExif(byte[], int)}, plus when the photo was taken as a phone writes it:
+     * {@code dateTimeOriginal} like "2026:01:14 21:30:00" (local time of the phone) and, if not null,
+     * {@code offsetTimeOriginal} like "+09:00".
+     */
+    public static byte[] withExif(byte[] jpeg, int orientation, String dateTimeOriginal, String offsetTimeOriginal) {
+        byte[] app1 = exifSegment(orientation, dateTimeOriginal, offsetTimeOriginal);
         var out = new ByteArrayOutputStream();
         out.write(jpeg, 0, 2); // SOI
         out.writeBytes(app1);
@@ -96,14 +105,22 @@ public final class SyntheticPhotos {
         return latin.contains("Exif\0\0") || latin.contains("SyntheticCam");
     }
 
-    private static byte[] exifSegment(int orientation) {
-        // TIFF, big-endian. IFD0: Make, Orientation, GPS IFD pointer. GPS IFD: latitude ref.
+    private static byte[] exifSegment(int orientation, String dateTimeOriginal, String offsetTimeOriginal) {
+        // TIFF, big-endian. IFD0: Make, Orientation, [Exif IFD pointer], GPS IFD pointer.
+        // Exif IFD: DateTimeOriginal, [OffsetTimeOriginal]. GPS IFD: latitude ref.
         byte[] make = "SyntheticCam\0".getBytes(StandardCharsets.US_ASCII);
+        byte[] date = dateTimeOriginal == null ? null : (dateTimeOriginal + "\0").getBytes(StandardCharsets.US_ASCII);
+        byte[] offset = offsetTimeOriginal == null ? null : (offsetTimeOriginal + "\0").getBytes(StandardCharsets.US_ASCII);
         int ifd0Offset = 8;
-        int ifd0Entries = 3;
+        int ifd0Entries = date == null ? 3 : 4;
         int ifd0Size = 2 + ifd0Entries * 12 + 4;
         int makeOffset = ifd0Offset + ifd0Size;
-        int gpsOffset = makeOffset + make.length;
+        int exifOffset = makeOffset + make.length;
+        int exifEntries = date == null ? 0 : offset == null ? 1 : 2;
+        int exifSize = date == null ? 0 : 2 + exifEntries * 12 + 4;
+        int dateOffset = exifOffset + exifSize;
+        int offsetOffset = dateOffset + (date == null ? 0 : date.length);
+        int gpsOffset = offsetOffset + (offset == null ? 0 : offset.length);
         int gpsSize = 2 + 12 + 4;
         var tiff = ByteBuffer.allocate(gpsOffset + gpsSize);
         tiff.put((byte) 'M').put((byte) 'M').putShort((short) 42).putInt(ifd0Offset);
@@ -111,9 +128,24 @@ public final class SyntheticPhotos {
         tiff.putShort((short) 0x010F).putShort((short) 2).putInt(make.length).putInt(makeOffset); // Make
         tiff.putShort((short) 0x0112).putShort((short) 3).putInt(1)
                 .putShort((short) orientation).putShort((short) 0);                              // Orientation
+        if (date != null) {
+            tiff.putShort((short) 0x8769).putShort((short) 4).putInt(1).putInt(exifOffset);       // Exif IFD
+        }
         tiff.putShort((short) 0x8825).putShort((short) 4).putInt(1).putInt(gpsOffset);            // GPS IFD
         tiff.putInt(0);
         tiff.put(make);
+        if (date != null) {
+            tiff.putShort((short) exifEntries);
+            tiff.putShort((short) 0x9003).putShort((short) 2).putInt(date.length).putInt(dateOffset); // DateTimeOriginal
+            if (offset != null) {
+                tiff.putShort((short) 0x9011).putShort((short) 2).putInt(offset.length).putInt(offsetOffset); // OffsetTimeOriginal
+            }
+            tiff.putInt(0);
+            tiff.put(date);
+            if (offset != null) {
+                tiff.put(offset);
+            }
+        }
         tiff.putShort((short) 1);
         tiff.putShort((short) 0x0001).putShort((short) 2).putInt(2)
                 .put((byte) 'N').put((byte) 0).putShort((short) 0);                              // GPSLatitudeRef

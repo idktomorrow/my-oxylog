@@ -17,9 +17,23 @@ type View =
   | { kind: 'manualEntry' }
   | { kind: 'edit'; reading: Reading }
   | { kind: 'reading-photo' }
-  | { kind: 'confirm'; photo: PhotoUpload }
+  | { kind: 'confirm'; photo: PhotoUpload; takenAt: Date | null }
   | { kind: 'chart' }
   | { kind: 'calendar' }
+
+/**
+ * When the photo was taken, to prefill the reading's time: what the photo itself says, else the
+ * file's date (a gallery photo keeps its own), never a time in the future. Null: use now.
+ */
+function photoTakenAt(upload: PhotoUpload, file: File): Date | null {
+  const now = Date.now()
+  if (upload.capturedAt) {
+    const captured = new Date(upload.capturedAt)
+    if (!Number.isNaN(captured.getTime()) && captured.getTime() <= now) return captured
+  }
+  if (file.lastModified > 0 && file.lastModified <= now) return new Date(file.lastModified)
+  return null
+}
 
 export function HomeScreen({ onLogout }: { onLogout: () => void }) {
   const [view, setView] = useState<View>({ kind: 'home' })
@@ -38,7 +52,7 @@ export function HomeScreen({ onLogout }: { onLogout: () => void }) {
     setView({ kind: 'reading-photo' })
     const result = await uploadPhoto(file)
     if (result.ok) {
-      setView({ kind: 'confirm', photo: result.upload })
+      setView({ kind: 'confirm', photo: result.upload, takenAt: photoTakenAt(result.upload, file) })
     } else {
       setView({ kind: 'home' })
       setPhotoError(result.message)
@@ -108,6 +122,7 @@ export function HomeScreen({ onLogout }: { onLogout: () => void }) {
       <ReadingForm
         key={view.photo.photoId}
         photo={view.photo}
+        photoTakenAt={view.takenAt}
         onCancel={() => setView({ kind: 'home' })}
         onSaved={() => backHome('저장됐어요')}
       />

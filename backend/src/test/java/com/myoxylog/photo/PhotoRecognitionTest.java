@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -205,6 +206,38 @@ class PhotoRecognitionTest extends IntegrationTest {
     }
 
     @Test
+    void whenThePhotoWasTakenComesBackSoAnOlderGalleryPhotoKeepsItsTime() {
+        String session = loginAsAdmin();
+        // Taken last night at 21:30 Korea time; the phone wrote no time offset.
+        byte[] photo = SyntheticPhotos.withExif(SyntheticPhotos.jpeg(800, 600), 1, "2026:01:14 21:30:00", null);
+
+        var uploaded = uploadOk(session, photo);
+
+        assertThat(uploaded.capturedAt()).isEqualTo(Instant.parse("2026-01-14T12:30:00Z"));
+        byte[] stored = photoBytes(session, uploaded.photoId(), "image")
+                .expectBody(byte[].class).returnResult().getResponseBody();
+        assertThat(SyntheticPhotos.containsExif(stored)).isFalse();
+    }
+
+    @Test
+    void theTimeOffsetThePhoneWroteIsUsed() {
+        String session = loginAsAdmin();
+        byte[] photo = SyntheticPhotos.withExif(SyntheticPhotos.jpeg(800, 600), 1, "2026:01:14 08:00:00", "+01:00");
+
+        assertThat(uploadOk(session, photo).capturedAt()).isEqualTo(Instant.parse("2026-01-14T07:00:00Z"));
+    }
+
+    @Test
+    void aPhotoWithoutATimeOrWithATimeInTheFutureGivesNoTime() {
+        String session = loginAsAdmin();
+
+        assertThat(uploadOk(session, SyntheticPhotos.jpeg(800, 600)).capturedAt()).isNull();
+        // Now is 2026-01-15 09:00 in Korea; a wrong phone clock says 10:00.
+        byte[] future = SyntheticPhotos.withExif(SyntheticPhotos.jpeg(800, 600), 1, "2026:01:15 10:00:00", null);
+        assertThat(uploadOk(session, future).capturedAt()).isNull();
+    }
+
+    @Test
     void storedPhotosAreCompressedToAVerificationImageAndAThumbnail() {
         String session = loginAsAdmin();
 
@@ -365,7 +398,8 @@ class PhotoRecognitionTest extends IntegrationTest {
         return rgb & 0xFF;
     }
 
-    record Uploaded(long photoId, String status, Integer spo2, Integer pulse, BigDecimal pi, String message) {}
+    record Uploaded(long photoId, String status, Integer spo2, Integer pulse, BigDecimal pi, String message,
+                    Instant capturedAt) {}
 
     Uploaded uploadOk(String session, byte[] jpeg) {
         return upload(session, jpeg)

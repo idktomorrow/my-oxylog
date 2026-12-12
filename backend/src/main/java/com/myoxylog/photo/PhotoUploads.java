@@ -1,6 +1,7 @@
 package com.myoxylog.photo;
 
 import java.time.Clock;
+import java.time.Instant;
 
 import org.springframework.stereotype.Service;
 
@@ -26,13 +27,18 @@ class PhotoUploads {
         this.clock = clock;
     }
 
-    record Uploaded(long photoId, RecognizedVitals recognized) {}
+    /** {@code capturedAt}: when the photo was taken per its EXIF; null when unknown or in the future. */
+    record Uploaded(long photoId, RecognizedVitals recognized, Instant capturedAt) {}
 
     Uploaded upload(long accountId, byte[] upload) {
         var processed = images.process(upload);
         var files = storage.write(accountId, processed.image(), processed.thumbnail());
         long photoId = photos.insert(accountId, files.imagePath(), files.thumbnailPath(), clock.instant());
         // The AI sees the compressed, EXIF-free image, never the original upload.
-        return new Uploaded(photoId, recognitions.recognize(accountId, photoId, processed.image()));
+        Instant capturedAt = processed.capturedAt();
+        if (capturedAt != null && capturedAt.isAfter(clock.instant())) {
+            capturedAt = null; // the phone's clock is wrong; never offer a time that has not come yet
+        }
+        return new Uploaded(photoId, recognitions.recognize(accountId, photoId, processed.image()), capturedAt);
     }
 }

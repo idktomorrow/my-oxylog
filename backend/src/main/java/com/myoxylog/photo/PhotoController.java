@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Optional;
 
 import org.springframework.http.CacheControl;
@@ -49,9 +50,12 @@ class PhotoController {
      * the photo still attached ({@code photoId}).
      * status LIMIT_REACHED: a recognition limit was reached, so the AI was not asked — same as FAILED
      * for the screen: show {@code message}, then manual entry with the photo attached.
+     * {@code capturedAt}: when the photo was taken (from the photo itself), to prefill the reading's
+     * time; null when unknown.
      * 429 {message}: this user may not store more photos now (the demo account's limits).
      */
-    record UploadResponse(long photoId, String status, Integer spo2, Integer pulse, BigDecimal pi, String message) {}
+    record UploadResponse(long photoId, String status, Integer spo2, Integer pulse, BigDecimal pi, String message,
+                          Instant capturedAt) {}
 
     @PostMapping("/api/photos")
     @ResponseStatus(HttpStatus.CREATED)
@@ -68,22 +72,23 @@ class PhotoController {
         var uploaded = uploads.upload(user.accountId(), bytes);
         RecognizedVitals v = uploaded.recognized();
         return switch (v.outcome()) {
-            case RECOGNIZED -> new UploadResponse(uploaded.photoId(), "RECOGNIZED", v.spo2(), v.pulse(), v.pi(), null);
-            case UNREADABLE -> failed(uploaded.photoId(), "사진에서 숫자를 읽지 못했어요. 숫자를 직접 넣어 주세요.");
-            case UNAVAILABLE -> failed(uploaded.photoId(), "지금은 사진을 읽을 수 없어요. 숫자를 직접 넣어 주세요.");
-            case LIMIT_REACHED_TODAY -> limitReached(uploaded.photoId(),
+            case RECOGNIZED -> new UploadResponse(uploaded.photoId(), "RECOGNIZED", v.spo2(), v.pulse(), v.pi(), null,
+                    uploaded.capturedAt());
+            case UNREADABLE -> failed(uploaded, "사진에서 숫자를 읽지 못했어요. 숫자를 직접 넣어 주세요.");
+            case UNAVAILABLE -> failed(uploaded, "지금은 사진을 읽을 수 없어요. 숫자를 직접 넣어 주세요.");
+            case LIMIT_REACHED_TODAY -> limitReached(uploaded,
                     "오늘은 사진으로 읽을 수 있는 횟수를 다 썼어요. 오늘은 숫자를 직접 넣어 주세요.");
-            case LIMIT_REACHED_THIS_MONTH -> limitReached(uploaded.photoId(),
+            case LIMIT_REACHED_THIS_MONTH -> limitReached(uploaded,
                     "이번 달은 사진으로 더 읽을 수 없어요. 숫자를 직접 넣어 주세요.");
         };
     }
 
-    private static UploadResponse limitReached(long photoId, String message) {
-        return new UploadResponse(photoId, "LIMIT_REACHED", null, null, null, message);
+    private static UploadResponse limitReached(PhotoUploads.Uploaded uploaded, String message) {
+        return new UploadResponse(uploaded.photoId(), "LIMIT_REACHED", null, null, null, message, uploaded.capturedAt());
     }
 
-    private static UploadResponse failed(long photoId, String message) {
-        return new UploadResponse(photoId, "FAILED", null, null, null, message);
+    private static UploadResponse failed(PhotoUploads.Uploaded uploaded, String message) {
+        return new UploadResponse(uploaded.photoId(), "FAILED", null, null, null, message, uploaded.capturedAt());
     }
 
     /** Compressed verification image. See {@link #viewable} for who may see it; anyone else gets 404. */

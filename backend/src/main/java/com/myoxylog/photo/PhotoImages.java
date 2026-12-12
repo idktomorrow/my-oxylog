@@ -8,6 +8,12 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.time.DateTimeException;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 
 import javax.imageio.IIOImage;
 import javax.imageio.ImageIO;
@@ -23,7 +29,10 @@ import org.springframework.stereotype.Component;
 import com.drew.imaging.ImageMetadataReader;
 import com.drew.imaging.ImageProcessingException;
 import com.drew.metadata.MetadataException;
+import com.drew.metadata.Metadata;
 import com.drew.metadata.exif.ExifIFD0Directory;
+import com.drew.metadata.exif.ExifSubIFDDirectory;
+import com.myoxylog.config.ClockConfig;
 
 /**
  * Turns an uploaded photo into the two stored sizes (ADR-0005): a compressed verification image
@@ -45,12 +54,15 @@ class PhotoImages {
 
     private static final String NOT_A_PHOTO = "이 파일은 사진으로 열 수 없어요. 다른 사진으로 해 주세요.";
 
-    record Processed(byte[] image, byte[] thumbnail) {}
+    /** {@code capturedAt}: when the camera says the photo was taken (EXIF), or null when it does not say. */
+    record Processed(byte[] image, byte[] thumbnail, Instant capturedAt) {}
 
     Processed process(byte[] upload) {
         BufferedImage decoded = decode(upload);
-        BufferedImage upright = applyOrientation(toRgb(decoded), orientationOf(upload));
-        return new Processed(compressedImage(upright), jpeg(scaleDown(upright, THUMBNAIL_MAX_EDGE), 0.75f));
+        Exif exif = exifOf(upload);
+        BufferedImage upright = applyOrientation(toRgb(decoded), exif.orientation());
+        return new Processed(compressedImage(upright), jpeg(scaleDown(upright, THUMBNAIL_MAX_EDGE), 0.75f),
+                exif.capturedAt());
     }
 
     private static BufferedImage decode(byte[] bytes) {
@@ -83,18 +95,50 @@ class PhotoImages {
         }
     }
 
-    /** EXIF orientation 1–8, or 1 (as stored) when there is none. */
-    private static int orientationOf(byte[] bytes) {
+    /** What is read from the EXIF before it is thrown away. */
+    private record Exif(int orientation, Instant capturedAt) {}
+
+    private static final DateTimeFormatter EXIF_DATE_TIME = DateTimeFormatter.ofPattern("yyyy:MM:dd HH:mm:ss");
+
+    /**
+     * EXIF orientation 1–8 (1 = as stored, also when there is none), and DateTimeOriginal with its
+     * OffsetTimeOriginal. Phones write the local time; without an offset it is taken as Korean time.
+     */
+    private static Exif exifOf(byte[] bytes) {
+        Metadata metadata;
         try {
-            var metadata = ImageMetadataReader.readMetadata(new ByteArrayInputStream(bytes));
-            var exif = metadata.getFirstDirectoryOfType(ExifIFD0Directory.class);
-            if (exif != null && exif.containsTag(ExifIFD0Directory.TAG_ORIENTATION)) {
-                return exif.getInt(ExifIFD0Directory.TAG_ORIENTATION);
-            }
-        } catch (ImageProcessingException | IOException | MetadataException | RuntimeException e) {
-            // No readable metadata: keep the picture as stored.
+            metadata = ImageMetadataReader.readMetadata(new ByteArrayInputStream(bytes));
+        } catch (ImageProcessingException | IOException | RuntimeException e) {
+            return new Exif(1, null); // No readable metadata: keep the picture as stored.
         }
-        return 1;
+        int orientation = 1;
+        try {
+            var ifd0 = metadata.getFirstDirectoryOfType(ExifIFD0Directory.class);
+            if (ifd0 != null && ifd0.containsTag(ExifIFD0Directory.TAG_ORIENTATION)) {
+                orientation = ifd0.getInt(ExifIFD0Directory.TAG_ORIENTATION);
+            }
+        } catch (MetadataException | RuntimeException e) {
+            // keep 1
+        }
+        return new Exif(orientation, capturedAt(metadata.getFirstDirectoryOfType(ExifSubIFDDirectory.class)));
+    }
+
+    private static Instant capturedAt(ExifSubIFDDirectory exif) {
+        if (exif == null) {
+            return null;
+        }
+        String dateTime = exif.getString(ExifSubIFDDirectory.TAG_DATETIME_ORIGINAL);
+        if (dateTime == null) {
+            return null;
+        }
+        try {
+            LocalDateTime local = LocalDateTime.parse(dateTime.trim(), EXIF_DATE_TIME);
+            String offset = exif.getString(ExifSubIFDDirectory.TAG_TIME_ZONE_ORIGINAL);
+            ZoneId zone = offset == null || offset.isBlank() ? ClockConfig.KOREA : ZoneOffset.of(offset.trim());
+            return local.atZone(zone).toInstant();
+        } catch (DateTimeException e) {
+            return null; // "0000:00:00 00:00:00" and other unusable values
+        }
     }
 
     /** Rotates/flips so the picture looks the way it did on the phone's screen. */
