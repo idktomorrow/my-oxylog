@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { ACTIVITY_LABELS, BREATHLESSNESS_LABELS, fetchTodaysReadings, type Reading } from './api'
 import { ReadingForm } from './ReadingForm'
+import { ChartScreen } from './ChartScreen'
 
-type View = 'home' | 'manualEntry'
+type View = 'home' | 'manualEntry' | 'chart'
 
 export function HomeScreen({ onLogout }: { onLogout: () => void }) {
   const [view, setView] = useState<View>('home')
@@ -28,6 +29,10 @@ export function HomeScreen({ onLogout }: { onLogout: () => void }) {
     const timer = setTimeout(() => setSavedNotice(false), 4000)
     return () => clearTimeout(timer)
   }, [savedNotice])
+
+  if (view === 'chart') {
+    return <ChartScreen onBack={() => setView('home')} />
+  }
 
   if (view === 'manualEntry') {
     return (
@@ -57,6 +62,9 @@ export function HomeScreen({ onLogout }: { onLogout: () => void }) {
       </button>
       <button type="button" className="secondary big" onClick={() => setView('manualEntry')}>
         직접 입력
+      </button>
+      <button type="button" className="secondary big" onClick={() => setView('chart')}>
+        그래프 보기
       </button>
 
       <section className="today">

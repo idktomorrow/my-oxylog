@@ -1,0 +1,200 @@
+/* ---- Chart screen (그래프) ----
+   Records only: series colors carry identity, never status. No reference lines or warning colors.
+   Colors: categorical slot 1 (blue) = daily average, slot 2 (orange) = daily minimum, validated with
+   the dataviz palette checker; the orange's low contrast is relieved by the date table. */
+
+.chart-screen {
+  --surface-1: #ffffff;
+  --text-secondary: #555555;
+  --grid: #e7e7e7;
+  --axis: #c2c2c2;
+  --series-average: #257de0;
+  --series-minimum: #f47230;
+  --reading: #9c9c9c;
+}
+
+.range-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.range-buttons button.choice {
+  font-size: 1.4rem;
+  min-height: 4rem;
+}
+
+.chart-period {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.chart-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  transition: opacity 0.2s;
+}
+
+.chart-body.refreshing {
+  opacity: 0.5;
+}
+
+.chart-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  font-size: 1.1rem;
+}
+
+.chart-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.key {
+  display: inline-block;
+  width: 1.5rem;
+  height: 0.25rem;
+  border-radius: 2px;
+}
+
+.key-average {
+  background: var(--series-average);
+}
+
+.key-minimum {
+  background: var(--series-minimum);
+}
+
+.key-reading {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: var(--reading);
+}
+
+.chart-card h2 {
+  font-size: 1.3rem;
+  margin: 0 0 0.25rem;
+}
+
+.vital-chart {
+  width: 100%;
+}
+
+.vital-chart svg {
+  display: block;
+}
+
+.vital-chart .grid {
+  stroke: var(--grid);
+  stroke-width: 1;
+}
+
+.vital-chart .axis {
+  stroke: var(--axis);
+  stroke-width: 1;
+}
+
+.vital-chart .tick {
+  fill: var(--text-secondary);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.vital-chart .crosshair {
+  stroke: var(--text-secondary);
+  stroke-width: 1;
+}
+
+.vital-chart .dot-reading {
+  fill: var(--reading);
+  stroke: var(--surface-1);
+  stroke-width: 2;
+}
+
+.vital-chart .line-average,
+.vital-chart .line-minimum {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.vital-chart .line-average {
+  stroke: var(--series-average);
+}
+
+.vital-chart .line-minimum {
+  stroke: var(--series-minimum);
+}
+
+.vital-chart .dot-average,
+.vital-chart .dot-minimum {
+  stroke: var(--surface-1);
+  stroke-width: 2;
+}
+
+.vital-chart .dot-average {
+  fill: var(--series-average);
+}
+
+.vital-chart .dot-minimum {
+  fill: var(--series-minimum);
+}
+
+.vital-chart .hit {
+  fill: transparent;
+  cursor: pointer;
+}
+
+.day-readout {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 2px solid #ccc;
+  border-radius: 0.75rem;
+  font-size: 1.2rem;
+}
+
+.day-readout p {
+  margin: 0.25rem 0 0;
+}
+
+.day-readout strong {
+  font-size: 1.5rem;
+}
+
+.day-readout .day-readout-date {
+  font-size: 1.3rem;
+}
+
+.day-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.day-table th,
+.day-table td {
+  padding: 0.5rem 0.25rem;
+  border-bottom: 1px solid #ddd;
+  text-align: left;
+}
+
+.day-table thead th {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+}
+
+.day-table .count,
+.day-table .empty {
+  color: var(--text-secondary);
+  font-weight: 400;
+}
