@@ -44,8 +44,10 @@ class LoginLockout {
     Optional<Instant> recordFailure(String username) {
         Instant now = clock.instant();
         return jdbc.sql("""
-                insert into login_failure (username, failed_count, locked_until) values (:username, 1, null)
+                insert into login_failure (username, failed_count, locked_until, last_failed_at)
+                values (:username, 1, null, :now)
                 on conflict (username) do update set
+                    last_failed_at = :now,
                     failed_count = case when login_failure.locked_until is null
                                         then login_failure.failed_count + 1 else 1 end,
                     locked_until = case when login_failure.locked_until is null
@@ -56,6 +58,7 @@ class LoginLockout {
                 .param("username", username)
                 .param("maxFailures", MAX_FAILURES)
                 .param("lockUntil", Timestamp.from(now.plus(LOCK_DURATION)))
+                .param("now", Timestamp.from(now))
                 .query((rs, row) -> Optional.ofNullable(rs.getTimestamp(1)).map(Timestamp::toInstant))
                 .single();
     }
@@ -73,6 +76,16 @@ class LoginLockout {
         int hour12 = hour % 12 == 0 ? 12 : hour % 12;
         return "비밀번호를 여러 번 틀려서 잠시 막아 두었어요. "
                 + (tomorrow ? "내일 " : "") + half + " " + hour12 + "시 " + time.getMinute() + "분부터 다시 할 수 있어요.";
+    }
+
+    /** Removes records whose last wrong attempt is before {@code before}, except locks still running. */
+    int forgetFailuresBefore(Instant before, Instant now) {
+        return jdbc.sql("""
+                delete from login_failure
+                where last_failed_at < ? and (locked_until is null or locked_until <= ?)
+                """)
+                .params(Timestamp.from(before), Timestamp.from(now))
+                .update();
     }
 
     void recordSuccess(String username) {

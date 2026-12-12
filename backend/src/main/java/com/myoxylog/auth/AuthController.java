@@ -19,6 +19,9 @@ import com.myoxylog.account.Role;
 class AuthController {
 
     static final String WRONG_CREDENTIALS = "아이디나 비밀번호가 맞지 않아요. 다시 확인해 주세요.";
+    /** Longer input is never a real login; it is refused before anything is looked up or stored. */
+    static final int MAX_USERNAME_LENGTH = 64;
+    static final int MAX_PASSWORD_LENGTH = 200;
 
     private final AccountRepository accounts;
     private final PasswordEncoder passwordEncoder;
@@ -47,6 +50,10 @@ class AuthController {
     @PostMapping("/api/login")
     ResponseEntity<?> login(@RequestBody LoginRequest request, HttpServletResponse response) {
         String username = request.username() == null ? "" : request.username().trim();
+        if (username.length() > MAX_USERNAME_LENGTH
+                || (request.password() != null && request.password().length() > MAX_PASSWORD_LENGTH)) {
+            return wrongCredentials();
+        }
         var lockedUntil = lockout.lockedUntil(username);
         if (lockedUntil.isPresent()) {
             return locked(lockedUntil.get());
@@ -59,11 +66,15 @@ class AuthController {
         if (account.isEmpty()) {
             return lockout.recordFailure(username)
                     .map(this::locked)
-                    .orElseGet(() -> ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ErrorResponse(WRONG_CREDENTIALS)));
+                    .orElseGet(AuthController::wrongCredentials);
         }
         lockout.recordSuccess(username);
         cookies.write(response, sessions.start(account.get().id()));
         return ResponseEntity.noContent().build();
+    }
+
+    private static ResponseEntity<ErrorResponse> wrongCredentials() {
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ErrorResponse(WRONG_CREDENTIALS));
     }
 
     private ResponseEntity<ErrorResponse> locked(java.time.Instant until) {

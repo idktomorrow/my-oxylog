@@ -112,6 +112,48 @@ class LoginLockoutTest extends IntegrationTest {
                 .isEqualTo("비밀번호를 여러 번 틀려서 잠시 막아 두었어요. 오전 9시 15분부터 다시 할 수 있어요.");
     }
 
+    @Test
+    void aHugeUsernameIsJustAWrongLoginAndIsNotTracked() {
+        String huge = "a".repeat(65);
+        for (int i = 0; i < 6; i++) {
+            attempt(huge, WRONG)
+                    .expectStatus().isUnauthorized()
+                    .expectBody().jsonPath("$.message").isEqualTo(AuthController.WRONG_CREDENTIALS);
+        }
+    }
+
+    @Test
+    void aHugePasswordIsJustAWrongLoginAndDoesNotLockTheAccount() {
+        for (int i = 0; i < 6; i++) {
+            attempt(ADMIN_USERNAME, "p".repeat(201))
+                    .expectStatus().isUnauthorized()
+                    .expectBody().jsonPath("$.message").isEqualTo(AuthController.WRONG_CREDENTIALS);
+        }
+
+        login(ADMIN_USERNAME, ADMIN_PASSWORD);
+    }
+
+    @Test
+    void wrongTriesFromLongAgoAreForgotten() {
+        failLogins("nobody", 4);
+        clock.advance(Duration.ofDays(1).plusMinutes(1));
+        failureCleanup.removeOld();
+
+        attempt("nobody", WRONG).expectStatus().isUnauthorized(); // would be the 5th, locking it
+    }
+
+    @Test
+    void recentWrongTriesAreKept() {
+        failLogins("nobody", 4);
+        clock.advance(Duration.ofHours(23));
+        failureCleanup.removeOld();
+
+        attempt("nobody", WRONG).expectStatus().isEqualTo(429);
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    LoginFailureCleanup failureCleanup;
+
     private void failLogins(String username, int times) {
         for (int i = 0; i < times; i++) {
             attempt(username, WRONG);
