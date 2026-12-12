@@ -1,6 +1,11 @@
 package com.myoxylog.recognition;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Clock;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,6 +20,7 @@ import org.springframework.stereotype.Service;
 public class Recognitions {
 
     private static final Logger log = LoggerFactory.getLogger(Recognitions.class);
+    private static final BigDecimal PI_MAX = new BigDecimal("30");
 
     private final Recognizer recognizer;
     private final RecognitionRepository repository;
@@ -35,9 +41,7 @@ public class Recognitions {
         try {
             RecognitionResult read = recognizer.recognize(jpeg);
             usage = read.usage();
-            result = read.readNothing()
-                    ? RecognizedVitals.unreadable()
-                    : RecognizedVitals.recognized(read.spo2(), read.pulse(), read.pi());
+            result = plausible(read);
         } catch (RecognitionUnavailableException e) {
             log.warn("Recognition unavailable: {}", e.getMessage());
             usage = e.usage();
@@ -45,5 +49,32 @@ public class Recognitions {
         }
         repository.insert(accountId, photoId, provider, usage, result, clock.instant());
         return result;
+    }
+
+    /**
+     * Token usage of recognitions created at or after {@code since}, per model. Calls that never
+     * reached the provider (no model) are left out. Cost limits can be computed from this.
+     */
+    public List<RecognitionUsage> usageSince(Instant since) {
+        return repository.usageSince(since);
+    }
+
+    /**
+     * Drops values no oximeter screen could show (a misread, not a judgment on the value) — the same
+     * input ranges a reading accepts.
+     */
+    private static RecognizedVitals plausible(RecognitionResult read) {
+        Integer spo2 = read.spo2() != null && read.spo2() >= 0 && read.spo2() <= 100 ? read.spo2() : null;
+        Integer pulse = read.pulse() != null && read.pulse() >= 1 && read.pulse() <= 300 ? read.pulse() : null;
+        BigDecimal pi = read.pi() != null && read.pi().signum() >= 0 && read.pi().compareTo(PI_MAX) <= 0
+                ? read.pi().setScale(1, RoundingMode.HALF_UP) : null;
+        return spo2 == null && pulse == null && pi == null
+                ? RecognizedVitals.unreadable()
+                : RecognizedVitals.recognized(spo2, pulse, pi);
+    }
+
+    /** The most recent recognition of a photo, if any. */
+    public Optional<RecognizedVitals> latestFor(long photoId) {
+        return repository.latestFor(photoId);
     }
 }

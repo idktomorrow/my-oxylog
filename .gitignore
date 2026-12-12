@@ -10,6 +10,10 @@ backend/bin/
 backend/out/
 *.class
 
+# Measurement photos are health data: never commit them (bootRun writes to backend/data/photos)
+/data/
+/backend/data/
+
 # Frontend
 frontend/node_modules/
 frontend/dist/

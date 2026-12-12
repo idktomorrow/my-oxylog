@@ -8,11 +8,14 @@ import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
+import com.myoxylog.photo.PhotoAttachments.Attachment;
+
 @Repository
 class ReadingRepository {
 
     private static final String COLUMNS =
-            "id, measured_at, spo2, pulse, pi, activity, breathlessness, oxygen_in_use";
+            "id, measured_at, spo2, pulse, pi, activity, breathlessness, oxygen_in_use,"
+            + " photo_id, recognized_spo2, recognized_pulse, recognized_pi";
 
     private final JdbcClient jdbc;
 
@@ -20,15 +23,21 @@ class ReadingRepository {
         this.jdbc = jdbc;
     }
 
-    Reading insert(long accountId, ReadingInput in, Instant now) {
+    /** {@code photo} may be null (manual entry without a photo). */
+    Reading insert(long accountId, ReadingInput in, Attachment photo, Instant now) {
         return jdbc.sql("""
                 insert into reading (account_id, measured_at, spo2, pulse, pi, activity, breathlessness,
-                                     oxygen_in_use, created_at, updated_at)
-                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                     oxygen_in_use, photo_id, recognized_spo2, recognized_pulse,
+                                     recognized_pi, created_at, updated_at)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 returning %s
                 """.formatted(COLUMNS))
                 .params(accountId, Timestamp.from(in.measuredAt()), in.spo2(), in.pulse(), in.pi(),
                         nameOf(in.activity()), nameOf(in.breathlessness()), in.oxygenInUse(),
+                        photo == null ? null : photo.photoId(),
+                        photo == null ? null : photo.recognizedSpo2(),
+                        photo == null ? null : photo.recognizedPulse(),
+                        photo == null ? null : photo.recognizedPi(),
                         Timestamp.from(now), Timestamp.from(now))
                 .query(Reading.class)
                 .single();

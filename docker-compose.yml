@@ -25,6 +25,13 @@ services:
       ADMIN_USERNAME: ${ADMIN_USERNAME:?Set ADMIN_USERNAME in .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
       SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE:-false}
+      PHOTO_DIR: /app/data/photos
+      RECOGNITION_PROVIDER: ${RECOGNITION_PROVIDER:-claude}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      RECOGNITION_MODEL: ${RECOGNITION_MODEL:-claude-haiku-5-5}
+    volumes:
+      # Measurement photos (health data): include this volume in backups (ADR-0005).
+      - photo-data:/app/data/photos
     ports:
       - "${APP_PORT:-8080}:8080"
     depends_on:
@@ -34,3 +41,4 @@ services:
 
 volumes:
   db-data:
+  photo-data:

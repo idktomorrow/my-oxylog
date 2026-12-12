@@ -2,6 +2,8 @@ package com.myoxylog.recognition;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -29,5 +31,31 @@ class RecognitionRepository {
                         usage == null ? 0 : usage.outputTokens(),
                         Timestamp.from(now))
                 .update();
+    }
+
+    List<RecognitionUsage> usageSince(Instant since) {
+        return jdbc.sql("""
+                select model, count(*) as recognitions,
+                       sum(input_tokens) as input_tokens, sum(output_tokens) as output_tokens
+                from recognition
+                where created_at >= ? and model is not null
+                group by model
+                order by model
+                """)
+                .param(Timestamp.from(since))
+                .query(RecognitionUsage.class)
+                .list();
+    }
+
+    Optional<RecognizedVitals> latestFor(long photoId) {
+        return jdbc.sql("""
+                select outcome, spo2, pulse, pi from recognition
+                where photo_id = ?
+                order by created_at desc, id desc
+                limit 1
+                """)
+                .param(photoId)
+                .query(RecognizedVitals.class)
+                .optional();
     }
 }

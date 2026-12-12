@@ -7,6 +7,7 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -20,28 +21,44 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.myoxylog.auth.CurrentUser;
+import com.myoxylog.photo.PhotoAttachments;
 import com.myoxylog.config.ClockConfig;
 
 @RestController
 class ReadingController {
 
+    private static final String PHOTO_GONE = "사진을 찾을 수 없어요. 사진을 다시 올려 주세요.";
+
     private final ReadingRepository readings;
+    private final PhotoAttachments photos;
     private final Clock clock;
 
-    ReadingController(ReadingRepository readings, Clock clock) {
+    ReadingController(ReadingRepository readings, PhotoAttachments photos, Clock clock) {
         this.readings = readings;
+        this.photos = photos;
         this.clock = clock;
     }
 
+    /** {@code photoId} (create only) attaches an uploaded photo and the vitals the AI read from it. */
     record NewReading(OffsetDateTime measuredAt, Integer spo2, Integer pulse, BigDecimal pi,
-                      Activity activity, Breathlessness breathlessness, Boolean oxygenInUse) {}
+                      Activity activity, Breathlessness breathlessness, Boolean oxygenInUse, Long photoId) {}
 
     @PostMapping("/api/readings")
     @ResponseStatus(HttpStatus.CREATED)
     Reading create(@AuthenticationPrincipal CurrentUser user, @RequestBody NewReading body) {
         var input = ReadingRules.check(body.measuredAt(), body.spo2(), body.pulse(), body.pi(),
                 body.activity(), body.breathlessness(), body.oxygenInUse(), clock.instant());
-        return readings.insert(user.accountId(), input, clock.instant());
+        if (body.photoId() == null) {
+            return readings.insert(user.accountId(), input, null, clock.instant());
+        }
+        var photo = photos.forNewReading(user.accountId(), body.photoId())
+                .orElseThrow(() -> new InvalidReadingException(PHOTO_GONE));
+        try {
+            return readings.insert(user.accountId(), input, photo, clock.instant());
+        } catch (DataIntegrityViolationException e) {
+            // Another save took the photo first, or it was cleaned up a moment ago.
+            throw new InvalidReadingException(PHOTO_GONE);
+        }
     }
 
     /** Fixes every item of one of the user's own readings. Someone else's reading looks missing. */

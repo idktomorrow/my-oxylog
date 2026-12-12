@@ -30,7 +30,7 @@ class PhotoErrors {
     @RestControllerAdvice
     static class UploadTooLargeErrors {
         @ExceptionHandler(MaxUploadSizeExceededException.class)
-        @ResponseStatus(HttpStatus.PAYLOAD_TOO_LARGE)
+        @ResponseStatus(HttpStatus.CONTENT_TOO_LARGE)
         ErrorResponse tooLarge() {
             return new ErrorResponse(TOO_LARGE);
         }

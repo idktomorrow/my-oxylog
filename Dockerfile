@@ -15,7 +15,8 @@ RUN chmod +x gradlew && ./gradlew bootJar --no-daemon
 
 # 3) Run
 FROM eclipse-temurin:25-jre
-RUN useradd --system --uid 1001 app
+RUN useradd --system --uid 1001 app \
+    && mkdir -p /app/data/photos && chown -R app /app/data
 USER app
 WORKDIR /app
 COPY --from=backend /app/backend/build/libs/my-oxylog-*-SNAPSHOT.jar app.jar
