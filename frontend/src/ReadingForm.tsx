@@ -101,9 +101,9 @@ export function ReadingForm({
     e.preventDefault()
     const spo2Value = toNumberOrNull(spo2)
     const pulseValue = toNumberOrNull(pulse)
-    for (const [name, value] of [['산소포화도', spo2Value], ['맥박', pulseValue]] as const) {
+    for (const [name, value] of [['산소포화도는', spo2Value], ['맥박은', pulseValue]] as const) {
       if (value !== null && !Number.isInteger(value)) {
-        setError(`${name}는 점 없이 숫자만 넣어 주세요. 예: 95`)
+        setError(`${name} 점 없이 숫자만 넣어 주세요. 예: 95`)
         return
       }
     }
