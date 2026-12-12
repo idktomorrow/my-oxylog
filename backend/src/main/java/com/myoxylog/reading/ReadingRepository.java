@@ -8,7 +8,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 @Repository
-class ReadingRepository {
+public class ReadingRepository {
 
     private static final String COLUMNS =
             "id, measured_at, spo2, pulse, pi, activity, breathlessness, oxygen_in_use";
@@ -34,7 +34,7 @@ class ReadingRepository {
     }
 
     /** Readings of one account with from <= measured_at < to, oldest first. */
-    List<Reading> findBetween(long accountId, Instant from, Instant to) {
+    public List<Reading> findBetween(long accountId, Instant from, Instant to) {
         return jdbc.sql("""
                 select %s from reading
                 where account_id = ? and measured_at >= ? and measured_at < ?

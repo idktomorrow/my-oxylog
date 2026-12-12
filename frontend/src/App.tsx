@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import { fetchMe, logout, type Me } from './api'
 import { LoginScreen } from './LoginScreen'
 import { HomeScreen } from './HomeScreen'
+import { AdminScreen } from './AdminScreen'
 
 type State = { status: 'loading' } | { status: 'loggedOut' } | { status: 'loggedIn'; me: Me }
 
 export default function App() {
   const [state, setState] = useState<State>({ status: 'loading' })
+  const [adminOpen, setAdminOpen] = useState(false)
 
   async function refresh() {
     try {
@@ -27,12 +29,26 @@ export default function App() {
   if (state.status === 'loggedOut') {
     return <LoginScreen onLoggedIn={refresh} />
   }
+  const isAdmin = state.me.role === 'ADMIN'
+  if (isAdmin && adminOpen) {
+    return <AdminScreen onClose={() => setAdminOpen(false)} />
+  }
   return (
-    <HomeScreen
-      onLogout={async () => {
-        await logout()
-        setState({ status: 'loggedOut' })
-      }}
-    />
+    <>
+      {isAdmin && (
+        <div className="admin-bar">
+          <button type="button" className="secondary" onClick={() => setAdminOpen(true)}>
+            관리자 화면
+          </button>
+        </div>
+      )}
+      <HomeScreen
+        onLogout={async () => {
+          await logout()
+          setAdminOpen(false)
+          setState({ status: 'loggedOut' })
+        }}
+      />
+    </>
   )
 }

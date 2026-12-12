@@ -29,6 +29,7 @@ public class SecurityConfig {
                 .addFilterBefore(new SessionCookieAuthenticationFilter(sessions, cookies), LogoutFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/login", "/api/logout").permitAll()
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll()) // the React app's static files
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))

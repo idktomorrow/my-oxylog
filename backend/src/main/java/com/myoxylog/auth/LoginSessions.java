@@ -76,6 +76,11 @@ public class LoginSessions {
         jdbc.sql("delete from login_session where token_hash = ?").param(hash(token)).update();
     }
 
+    /** Logs the account out on every device. */
+    public void endAll(long accountId) {
+        jdbc.sql("delete from login_session where account_id = ?").param(accountId).update();
+    }
+
     private static String hash(String token) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256").digest(token.getBytes(StandardCharsets.US_ASCII));
