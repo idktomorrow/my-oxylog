@@ -1,0 +1,26 @@
+# Secrets: real env files are never committed (only .env.example)
+.env
+.env.*
+!.env.example
+
+# Backend
+backend/.gradle/
+backend/build/
+backend/bin/
+backend/out/
+*.class
+
+# Measurement photos are health data: never commit them (bootRun writes to backend/data/photos)
+/data/
+/backend/data/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

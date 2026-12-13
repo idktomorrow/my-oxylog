@@ -1,0 +1,50 @@
+# Local and server run the same file: `docker compose up --build`.
+# Values come from the untracked .env file (copy .env.example to .env).
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: oxylog
+      POSTGRES_USER: oxylog
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U oxylog -d oxylog"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  app:
+    build: .
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/oxylog
+      DB_USERNAME: oxylog
+      DB_PASSWORD: ${DB_PASSWORD}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:?Set ADMIN_USERNAME in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE:-false}
+      PHOTO_DIR: /app/data/photos
+      RECOGNITION_PROVIDER: ${RECOGNITION_PROVIDER:-claude}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      RECOGNITION_MODEL: ${RECOGNITION_MODEL:-claude-haiku-5-5}
+      RECOGNITION_DAILY_LIMIT: ${RECOGNITION_DAILY_LIMIT:-30}
+      RECOGNITION_MONTHLY_BUDGET_USD: ${RECOGNITION_MONTHLY_BUDGET_USD:-5.00}
+      DEMO_ENABLED: ${DEMO_ENABLED:-false}
+      DEMO_USERNAME: ${DEMO_USERNAME:-demo}
+      DEMO_DAILY_LIMIT: ${DEMO_DAILY_LIMIT:-10}
+      DEMO_RESET_CRON: ${DEMO_RESET_CRON:-0 0 4 * * *}
+    volumes:
+      # Measurement photos (health data): include this volume in backups (ADR-0005).
+      - photo-data:/app/data/photos
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  photo-data:
