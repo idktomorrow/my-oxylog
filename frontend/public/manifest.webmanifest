@@ -1,6 +1,6 @@
 {
-  "name": "마이 옥시로그",
-  "short_name": "옥시로그",
+  "name": "산소일기",
+  "short_name": "산소일기",
   "description": "산소포화도 측정 기록",
   "lang": "ko",
   "id": "/",

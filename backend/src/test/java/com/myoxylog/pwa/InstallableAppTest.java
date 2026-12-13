@@ -26,7 +26,7 @@ class InstallableAppTest extends IntegrationTest {
                 .expectBody(new ParameterizedTypeReference<Map<String, Object>>() {})
                 .returnResult().getResponseBody();
 
-        assertThat(manifest).containsEntry("name", "마이 옥시로그")
+        assertThat(manifest).containsEntry("name", "산소일기")
                 .containsEntry("display", "standalone")
                 .containsEntry("start_url", "/")
                 .containsKey("short_name");

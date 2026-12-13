@@ -37,7 +37,7 @@ export function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
 
   return (
     <main className="screen">
-      <h1>산소 기록</h1>
+      <h1>산소일기</h1>
       <form onSubmit={submit} noValidate>
         <label htmlFor="username">아이디</label>
         <input
