@@ -68,6 +68,11 @@ export function ReadingForm({
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [changingTime, setChangingTime] = useState(false)
+  // The optional details stay folded away unless this reading already has some.
+  const [showMore, setShowMore] = useState(
+    reading != null && (reading.activity != null || reading.breathlessness != null || reading.oxygenInUse != null),
+  )
 
   async function confirmDelete() {
     if (!reading) return
@@ -160,49 +165,88 @@ export function ReadingForm({
             <input id="spo2" className="vital-input" inputMode="numeric" value={spo2} onChange={(e) => setSpo2(e.target.value)} />
             <label htmlFor="pulse">맥박</label>
             <input id="pulse" className="vital-input" inputMode="numeric" value={pulse} onChange={(e) => setPulse(e.target.value)} />
-            <label htmlFor="pi">PI (몰라도 돼요)</label>
-            <input id="pi" className="vital-input" inputMode="decimal" value={pi} onChange={(e) => setPi(e.target.value)} />
+            <label htmlFor="pi">PI</label>
+            <input id="pi" className="vital-input" inputMode="decimal" placeholder="몰라도 됨" value={pi} onChange={(e) => setPi(e.target.value)} />
           </div>
         </div>
 
-        <label htmlFor="measuredAt">잰 시각</label>
-        <input
-          id="measuredAt"
-          type="datetime-local"
-          value={measuredAt}
-          max={openedAt}
-          onChange={(e) => setMeasuredAt(e.target.value)}
-        />
-
-        <p className="hint">아래는 고르지 않아도 돼요.</p>
-        <ChoiceGroup label="상황" labels={ACTIVITY_LABELS} value={activity} onChange={setActivity} />
-        <ChoiceGroup label="숨참 정도" labels={BREATHLESSNESS_LABELS} value={breathlessness} onChange={setBreathlessness} />
-        <ChoiceGroup
-          label="산소 착용"
-          labels={{ on: '켬', off: '끔' }}
-          value={oxygenInUse === null ? null : oxygenInUse ? 'on' : 'off'}
-          onChange={(v) => setOxygenInUse(v === null ? null : v === 'on')}
-        />
-
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
+        {changingTime ? (
+          <>
+            <label htmlFor="measuredAt">잰 시각</label>
+            <input
+              id="measuredAt"
+              type="datetime-local"
+              value={measuredAt}
+              max={openedAt}
+              onChange={(e) => setMeasuredAt(e.target.value)}
+            />
+          </>
+        ) : (
+          <div className="time-line">
+            <div>
+              <div className="time-label">잰 시각</div>
+              <strong className="time-value">{timeText(measuredAt)}</strong>
+            </div>
+            <button type="button" className="secondary small" onClick={() => setChangingTime(true)}>
+              바꾸기
+            </button>
+          </div>
         )}
-        <button type="submit" className="primary" disabled={busy}>
-          {busy ? '저장하는 중이에요…' : '저장'}
+
+        <button
+          type="button"
+          className="more-toggle"
+          aria-expanded={showMore}
+          onClick={() => setShowMore(!showMore)}
+        >
+          {showMore ? '▴ 더 적기 접기' : '▾ 더 적기 (상황·숨참·산소) — 안 해도 돼요'}
         </button>
-        <button type="button" className="secondary" onClick={onCancel} disabled={busy}>
-          취소
-        </button>
+        {showMore && (
+          <>
+            <ChoiceGroup label="상황" labels={ACTIVITY_LABELS} value={activity} onChange={setActivity} />
+            <ChoiceGroup label="숨참 정도" labels={BREATHLESSNESS_LABELS} value={breathlessness} onChange={setBreathlessness} />
+            <ChoiceGroup
+              label="산소 착용"
+              labels={{ on: '켬', off: '끔' }}
+              value={oxygenInUse === null ? null : oxygenInUse ? 'on' : 'off'}
+              onChange={(v) => setOxygenInUse(v === null ? null : v === 'on')}
+            />
+          </>
+        )}
+
         {reading && (
           <button type="button" className="danger-outline" onClick={() => setConfirmingDelete(true)} disabled={busy}>
             이 기록 지우기
           </button>
         )}
+
+        {/* Always in view at the bottom of the screen, however long the form is. */}
+        <div className="save-bar">
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          <button type="submit" className="primary save-button" disabled={busy}>
+            {busy ? '저장하는 중이에요…' : '저장'}
+          </button>
+        </div>
       </form>
     </main>
   )
+}
+
+/** "오늘 오후 3:05" or "12월 14일 오후 3:05", from a datetime-local value. */
+function timeText(value: string): string {
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return '정하지 않음'
+  const time = date.toLocaleTimeString('ko-KR', { hour: 'numeric', minute: '2-digit' })
+  const today = new Date()
+  if (date.toDateString() === today.toDateString()) return `오늘 ${time}`
+  const yesterday = new Date(today)
+  yesterday.setDate(today.getDate() - 1)
+  if (date.toDateString() === yesterday.toDateString()) return `어제 ${time}`
+  return `${date.getMonth() + 1}월 ${date.getDate()}일 ${time}`
 }
 
 /** Big one-tap buttons. Tapping the chosen one again clears the choice. */

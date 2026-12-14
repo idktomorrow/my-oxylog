@@ -444,3 +444,89 @@ button.back-button {
 button.back-button:disabled {
   color: #8a8a8a;
 }
+
+/* ---- Home: one big camera button, everything else quieter ---- */
+
+.button-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+button.logout-button {
+  align-self: center;
+  margin-top: 1rem;
+  background: none;
+  border: none;
+  color: #555;
+  font-size: 1.1rem;
+  font-weight: 400;
+  text-decoration: underline;
+}
+
+/* ---- Confirm / entry form ---- */
+
+.time-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  font-size: 1.2rem;
+}
+
+button.small {
+  min-height: 3rem;
+  padding: 0 1.25rem;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+button.more-toggle {
+  margin-top: 0.75rem;
+  background: #f3f5f8;
+  color: #222;
+  border: 2px dashed #888;
+  font-size: 1.1rem;
+  text-align: left;
+  padding: 0.5rem 1rem;
+}
+
+.save-bar {
+  position: sticky;
+  bottom: 0;
+  margin: 0.5rem -1.25rem 0;
+  padding: 0.75rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom));
+  background: #fff;
+  box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.save-bar .error {
+  margin: 0;
+}
+
+button.save-button {
+  margin-top: 0;
+  min-height: 4.5rem;
+  font-size: 1.6rem;
+}
+
+.time-label {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.time-value {
+  font-size: 1.35rem;
+  white-space: nowrap;
+}
+
+.vital-input::placeholder {
+  font-size: 1rem;
+  font-weight: 400;
+  color: #777;
+}
