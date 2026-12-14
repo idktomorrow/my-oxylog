@@ -154,18 +154,14 @@ export function HomeScreen({ onLogout }: { onLogout: () => void }) {
         사진 찍기
         <span className="photo-button-sub">측정기 화면을 찍어 주세요</span>
       </button>
-      <button type="button" className="secondary big" onClick={() => galleryInput.current?.click()}>
-        찍어 둔 사진 고르기
-      </button>
-      <button type="button" className="secondary big" onClick={() => setView({ kind: 'manualEntry' })}>
-        직접 입력
-      </button>
-      <button type="button" className="secondary big" onClick={() => setView({ kind: 'calendar' })}>
-        달력 보기
-      </button>
-      <button type="button" className="secondary big" onClick={() => setView({ kind: 'chart' })}>
-        그래프 보기
-      </button>
+      <div className="button-pair">
+        <button type="button" className="secondary" onClick={() => galleryInput.current?.click()}>
+          앨범에서 고르기
+        </button>
+        <button type="button" className="secondary" onClick={() => setView({ kind: 'manualEntry' })}>
+          직접 입력
+        </button>
+      </div>
 
       <section className="today">
         <h2>오늘 측정 기록</h2>
@@ -183,7 +179,16 @@ export function HomeScreen({ onLogout }: { onLogout: () => void }) {
         )}
       </section>
 
-      <button type="button" className="secondary" onClick={onLogout}>
+      <div className="button-pair">
+        <button type="button" className="secondary big" onClick={() => setView({ kind: 'calendar' })}>
+          달력
+        </button>
+        <button type="button" className="secondary big" onClick={() => setView({ kind: 'chart' })}>
+          그래프
+        </button>
+      </div>
+
+      <button type="button" className="logout-button" onClick={onLogout}>
         로그아웃
       </button>
     </main>
