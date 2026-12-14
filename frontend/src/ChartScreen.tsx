@@ -1,3 +1,4 @@
+import { BackButton } from './BackButton'
 import { useEffect, useState } from 'react'
 import { fetchChart, shortDate, type ChartData, type ChartDay, type Vital } from './chartApi'
 import { VitalChart } from './VitalChart'
@@ -50,9 +51,7 @@ export function ChartScreen({ onBack }: { onBack: () => void }) {
 
   return (
     <main className="screen chart-screen">
-      <button type="button" className="secondary" onClick={onBack}>
-        ← 처음 화면으로
-      </button>
+      <BackButton onBack={onBack} />
       <h1>그래프</h1>
 
       <div className="range-buttons" role="group" aria-label="기간">

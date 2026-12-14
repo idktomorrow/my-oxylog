@@ -1,3 +1,4 @@
+import { BackButton } from './BackButton'
 import { useState, type FormEvent } from 'react'
 import {
   ACTIVITY_LABELS,
@@ -85,6 +86,7 @@ export function ReadingForm({
   if (reading && confirmingDelete) {
     return (
       <main className="screen">
+        <BackButton onBack={() => setConfirmingDelete(false)} disabled={busy} />
         <h1>정말 지울까요?</h1>
         <p className="delete-warning">지운 기록은 되살릴 수 없어요.</p>
         <button type="button" className="danger" onClick={confirmDelete} disabled={busy}>
@@ -132,6 +134,7 @@ export function ReadingForm({
 
   return (
     <main className="screen">
+      <BackButton onBack={onCancel} disabled={busy} />
       <h1>{reading ? '기록 고치기' : recognized ? '숫자 확인' : '직접 입력'}</h1>
       {photo && photo.status !== 'RECOGNIZED' && (
         <p className="photo-failed" role="status">

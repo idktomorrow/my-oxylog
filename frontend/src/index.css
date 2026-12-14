@@ -428,3 +428,19 @@ input[type='datetime-local'] {
   padding-left: 0.5rem;
   padding-right: 0.5rem;
 }
+
+/* "‹ 뒤로", the same at the top left of every screen. A big tap area, but quieter than the main buttons. */
+button.back-button {
+  align-self: flex-start;
+  min-height: 3.25rem;
+  margin: -0.75rem 0 -0.5rem -0.5rem;
+  padding: 0.5rem 1rem 0.5rem 0.5rem;
+  background: none;
+  border: none;
+  color: #1a5fb4;
+  font-size: 1.4rem;
+}
+
+button.back-button:disabled {
+  color: #8a8a8a;
+}
