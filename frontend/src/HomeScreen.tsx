@@ -10,6 +10,7 @@ import {
 import { ReadingForm } from './ReadingForm'
 import { ChartScreen } from './ChartScreen'
 import { CalendarScreen } from './CalendarScreen'
+import { useBackHandler } from './backNavigation'
 import { ownCalendar } from './calendarApi'
 
 type View =
@@ -106,15 +107,7 @@ export function HomeScreen({ onLogout }: { onLogout: () => void }) {
   }
 
   if (view.kind === 'reading-photo') {
-    return (
-      <main className="screen center" aria-busy="true">
-        <div className="spinner" aria-hidden="true" />
-        <p className="reading-photo-text" role="status">
-          읽는 중이에요
-        </p>
-        <p className="hint">잠시만 기다려 주세요.</p>
-      </main>
-    )
+    return <ReadingPhoto />
   }
 
   if (view.kind === 'confirm') {
@@ -229,5 +222,19 @@ function ReadingRow({ reading, onOpen }: { reading: Reading; onOpen: () => void 
         <div className="reading-open">고치기 · 지우기 ›</div>
       </button>
     </li>
+  )
+}
+
+/** While the photo is being read. The phone's back button does nothing here: the result is coming. */
+function ReadingPhoto() {
+  useBackHandler(() => {})
+  return (
+    <main className="screen center" aria-busy="true">
+      <div className="spinner" aria-hidden="true" />
+      <p className="reading-photo-text" role="status">
+        읽는 중이에요
+      </p>
+      <p className="hint">잠시만 기다려 주세요.</p>
+    </main>
   )
 }

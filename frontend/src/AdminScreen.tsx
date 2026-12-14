@@ -1,3 +1,4 @@
+import { BackButton } from './BackButton'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { createAccount, fetchManagedAccounts, resetPassword, type ManagedAccount } from './adminApi'
 import { CalendarScreen } from './CalendarScreen'
@@ -28,10 +29,8 @@ export function AdminScreen({ onClose }: { onClose: () => void }) {
 
   return (
     <main className="screen">
+      <BackButton onBack={onClose} />
       <h1>관리자</h1>
-      <button type="button" className="secondary" onClick={onClose}>
-        내 기록 화면으로
-      </button>
 
       <NewAccountForm onCreated={load} />
 
@@ -141,7 +140,6 @@ function ManagedCalendar({ account, onBack }: { account: ManagedAccount; onBack:
       source={source}
       readOnly
       onBack={onBack}
-      backLabel="관리자 화면으로"
     />
   )
 }

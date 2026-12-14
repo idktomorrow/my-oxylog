@@ -1,3 +1,4 @@
+import { BackButton } from './BackButton'
 import { useEffect, useState, type ReactNode } from 'react'
 import { ACTIVITY_LABELS, BREATHLESSNESS_LABELS, photoImageUrl, type Reading } from './api'
 import {
@@ -49,13 +50,11 @@ export function CalendarScreen({
   source,
   readOnly = false,
   onBack,
-  backLabel = '처음 화면으로',
 }: {
   title: string
   source: CalendarSource
   readOnly?: boolean
   onBack: () => void
-  backLabel?: string
 }) {
   const thisMonth = koreanToday().slice(0, 7)
   const [month, setMonth] = useState(thisMonth)
@@ -124,7 +123,6 @@ export function CalendarScreen({
       month={month}
       isThisMonth={month === thisMonth}
       source={source}
-      backLabel={backLabel}
       onBack={onBack}
       onMonth={setMonth}
       onDay={(date) => setView({ kind: 'day', date })}
@@ -137,7 +135,6 @@ function MonthGrid({
   month,
   isThisMonth,
   source,
-  backLabel,
   onBack,
   onMonth,
   onDay,
@@ -146,7 +143,6 @@ function MonthGrid({
   month: string
   isThisMonth: boolean
   source: CalendarSource
-  backLabel: string
   onBack: () => void
   onMonth: (month: string) => void
   onDay: (date: string) => void
@@ -183,10 +179,8 @@ function MonthGrid({
 
   return (
     <main className="screen calendar-screen">
+      <BackButton onBack={onBack} />
       <h1>{title}</h1>
-      <button type="button" className="secondary" onClick={onBack}>
-        {backLabel}
-      </button>
 
       <div className="month-nav">
         <button type="button" className="secondary" onClick={() => onMonth(addMonths(month, -1))} aria-label="이전 달">
@@ -283,10 +277,8 @@ function DayReadings({
 
   return (
     <main className="screen">
+      <BackButton onBack={onBack} />
       <h1>{dayTitle(date)}</h1>
-      <button type="button" className="secondary" onClick={onBack}>
-        달력으로
-      </button>
       {notice}
       {loadError && <p className="error">기록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>}
       {readings !== null && readings.length === 0 && <p className="hint">이 날은 기록이 없어요.</p>}
@@ -348,6 +340,7 @@ function ReadingDetail({
   if (confirming) {
     return (
       <main className="screen">
+        <BackButton onBack={() => setConfirming(false)} disabled={busy} />
         <h1>정말 지울까요?</h1>
         <p className="delete-warning">사진만 지워요. 숫자와 기록은 그대로 남아요. 지운 사진은 되살릴 수 없어요.</p>
         <button type="button" className="danger" onClick={deletePhoto} disabled={busy}>
@@ -365,12 +358,10 @@ function ReadingDetail({
 
   return (
     <main className="screen">
+      <BackButton onBack={onBack} />
       <h1>
         {dayTitle(date)} {timeOf(reading)}
       </h1>
-      <button type="button" className="secondary" onClick={onBack}>
-        그날 기록으로
-      </button>
       {notice}
       {error && (
         <p className="error" role="alert">
