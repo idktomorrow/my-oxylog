@@ -140,35 +140,27 @@ export function ReadingForm({
   return (
     <main className="screen">
       <BackButton onBack={onCancel} disabled={busy} />
-      <h1>{reading ? '기록 고치기' : recognized ? '숫자 확인' : '직접 입력'}</h1>
+      <h1>{reading ? '기록 고치기' : recognized ? '이 숫자가 맞나요?' : '직접 입력'}</h1>
       {photo && photo.status !== 'RECOGNIZED' && (
         <p className="photo-failed" role="status">
           {photo.message}
         </p>
       )}
-      {recognized && <p className="hint">사진과 숫자가 같은지 봐 주세요. 다르면 고쳐 주세요.</p>}
+      {recognized && <p className="hint">사진과 비교해 보고, 다르면 고쳐 주세요.</p>}
       <form onSubmit={submit} noValidate>
-        <div className={photo ? 'confirm-layout' : undefined}>
-          {photo && (
-            <button
-              type="button"
-              className={photoEnlarged ? 'confirm-photo enlarged' : 'confirm-photo'}
-              onClick={() => setPhotoEnlarged(!photoEnlarged)}
-              aria-label={photoEnlarged ? '사진 작게 보기' : '사진 크게 보기'}
-            >
-              <img src={photoImageUrl(photo.photoId)} alt="찍은 측정기 화면" />
-              <span className="confirm-photo-hint">{photoEnlarged ? '눌러서 작게' : '눌러서 크게'}</span>
-            </button>
-          )}
-          <div className="vitals-grid">
-            <label htmlFor="spo2">산소포화도 (%)</label>
-            <input id="spo2" className="vital-input" inputMode="numeric" value={spo2} onChange={(e) => setSpo2(e.target.value)} />
-            <label htmlFor="pulse">맥박</label>
-            <input id="pulse" className="vital-input" inputMode="numeric" value={pulse} onChange={(e) => setPulse(e.target.value)} />
-            <label htmlFor="pi">PI</label>
-            <input id="pi" className="vital-input" inputMode="decimal" placeholder="몰라도 됨" value={pi} onChange={(e) => setPi(e.target.value)} />
-          </div>
-        </div>
+        {photo && (
+          <button
+            type="button"
+            className={photoEnlarged ? 'confirm-photo enlarged' : 'confirm-photo'}
+            onClick={() => setPhotoEnlarged(!photoEnlarged)}
+            aria-label={photoEnlarged ? '사진 작게 보기' : '사진 크게 보기'}
+          >
+            <img src={photoImageUrl(photo.photoId)} alt="찍은 측정기 화면" />
+            <span className="confirm-photo-hint">{photoEnlarged ? '눌러서 작게' : '사진을 누르면 크게 보여요'}</span>
+          </button>
+        )}
+        <VitalStepper id="spo2" label="산소포화도" unit="%" value={spo2} onChange={setSpo2} max={100} />
+        <VitalStepper id="pulse" label="맥박" unit="회" value={pulse} onChange={setPulse} max={300} />
 
         {changingTime ? (
           <>
@@ -182,7 +174,7 @@ export function ReadingForm({
             />
           </>
         ) : (
-          <div className="time-line">
+          <div className="time-card">
             <div>
               <div className="time-label">잰 시각</div>
               <strong className="time-value">{timeText(measuredAt)}</strong>
@@ -199,10 +191,15 @@ export function ReadingForm({
           aria-expanded={showMore}
           onClick={() => setShowMore(!showMore)}
         >
-          {showMore ? '▴ 더 적기 접기' : '▾ 더 적기 (상황·숨참·산소) — 안 해도 돼요'}
+          <span>{showMore ? '▴ 더 적기 접기' : '▾ 더 적기 (안 해도 돼요)'}</span>
+          {!showMore && (
+            <span className="more-toggle-sub">{pi.trim() ? `PI ${pi.trim()}` : 'PI'} · 상황 · 숨참 정도 · 산소 착용</span>
+          )}
         </button>
         {showMore && (
           <>
+            <label htmlFor="pi">PI</label>
+            <input id="pi" className="pi-input" inputMode="decimal" placeholder="몰라도 돼요" value={pi} onChange={(e) => setPi(e.target.value)} />
             <ChoiceGroup label="상황" labels={ACTIVITY_LABELS} value={activity} onChange={setActivity} />
             <ChoiceGroup label="숨참 정도" labels={BREATHLESSNESS_LABELS} value={breathlessness} onChange={setBreathlessness} />
             <ChoiceGroup
@@ -228,11 +225,52 @@ export function ReadingForm({
             </p>
           )}
           <button type="submit" className="primary save-button" disabled={busy}>
-            {busy ? '저장하는 중이에요…' : '저장'}
+            {busy ? '저장하는 중이에요…' : reading ? '고친 내용 저장' : recognized ? '맞아요, 저장할게요' : '저장'}
           </button>
         </div>
       </form>
     </main>
+  )
+}
+
+/**
+ * One number in a big card: typed in, or nudged by one with − and +, which is easier than the
+ * keyboard for the small fixes a misread photo usually needs. − and + wait until there is a number.
+ */
+function VitalStepper({
+  id,
+  label,
+  unit,
+  value,
+  onChange,
+  max,
+}: {
+  id: string
+  label: string
+  unit: string
+  value: string
+  onChange: (value: string) => void
+  max: number
+}) {
+  const n = Number(value.trim())
+  const isWhole = value.trim() !== '' && Number.isInteger(n)
+  const step = (by: number) => onChange(String(Math.min(max, Math.max(0, n + by))))
+  return (
+    <div className="vital-card">
+      <label htmlFor={id}>{label}</label>
+      <div className="vital-stepper">
+        <button type="button" className="step-button" onClick={() => step(-1)} disabled={!isWhole || n <= 0} aria-label={`${label} 1 내리기`}>
+          −
+        </button>
+        <span className="vital-value">
+          <input id={id} className="vital-input" inputMode="numeric" value={value} onChange={(e) => onChange(e.target.value)} />
+          <span className="vital-unit">{unit}</span>
+        </span>
+        <button type="button" className="step-button" onClick={() => step(1)} disabled={!isWhole || n >= max} aria-label={`${label} 1 올리기`}>
+          +
+        </button>
+      </div>
+    </div>
   )
 }
 

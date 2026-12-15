@@ -11,6 +11,7 @@ import { ReadingForm } from './ReadingForm'
 import { ChartScreen } from './ChartScreen'
 import { CalendarScreen } from './CalendarScreen'
 import { useBackHandler } from './backNavigation'
+import { Icon } from './Icon'
 import { ownCalendar } from './calendarApi'
 
 type View =
@@ -136,7 +137,10 @@ export function HomeScreen({ onLogout }: { onLogout: () => void }) {
 
   return (
     <main className="screen">
-      <h1>산소일기</h1>
+      <header className="home-header">
+        <p className="home-date">{todayText()}</p>
+        <h1>산소일기</h1>
+      </header>
       {notice && (
         <p className="saved-notice" role="status">
           {notice}
@@ -151,39 +155,44 @@ export function HomeScreen({ onLogout }: { onLogout: () => void }) {
       <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden onChange={photoChosen} />
       <input ref={galleryInput} type="file" accept="image/*" hidden onChange={photoChosen} />
       <button type="button" className="photo-button" onClick={() => cameraInput.current?.click()}>
+        <Icon name="camera" size={52} />
         사진 찍기
         <span className="photo-button-sub">측정기 화면을 찍어 주세요</span>
       </button>
       <div className="button-pair">
-        <button type="button" className="secondary" onClick={() => galleryInput.current?.click()}>
+        <button type="button" className="secondary tile" onClick={() => galleryInput.current?.click()}>
+          <Icon name="album" />
           앨범에서 고르기
         </button>
-        <button type="button" className="secondary" onClick={() => setView({ kind: 'manualEntry' })}>
+        <button type="button" className="secondary tile" onClick={() => setView({ kind: 'manualEntry' })}>
+          <Icon name="pencil" />
           직접 입력
         </button>
       </div>
 
-      <section className="today">
-        <h2>오늘 측정 기록</h2>
+      <section className="today-card">
+        <h2>오늘 기록</h2>
         {loadError && <p className="error">기록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</p>}
         {readings !== null && readings.length === 0 && <p className="hint">오늘은 아직 기록이 없어요.</p>}
         {readings !== null && readings.length > 0 && (
           <>
-            <p className="hint">기록을 누르면 고치거나 지울 수 있어요.</p>
             <ul className="reading-list">
               {readings.map((r) => (
                 <ReadingRow key={r.id} reading={r} onOpen={() => setView({ kind: 'edit', reading: r })} />
               ))}
             </ul>
+            <p className="hint">기록을 누르면 고치거나 지울 수 있어요.</p>
           </>
         )}
       </section>
 
       <div className="button-pair">
-        <button type="button" className="secondary big" onClick={() => setView({ kind: 'calendar' })}>
+        <button type="button" className="secondary icon-button" onClick={() => setView({ kind: 'calendar' })}>
+          <Icon name="calendar" />
           달력
         </button>
-        <button type="button" className="secondary big" onClick={() => setView({ kind: 'chart' })}>
+        <button type="button" className="secondary icon-button" onClick={() => setView({ kind: 'chart' })}>
+          <Icon name="chart" />
           그래프
         </button>
       </div>
@@ -208,7 +217,7 @@ function ReadingRow({ reading, onOpen }: { reading: Reading; onOpen: () => void 
   ].filter(Boolean)
   return (
     <li>
-      <button type="button" className="reading-row" onClick={onOpen}>
+      <button type="button" className="reading-row today-row" onClick={onOpen}>
         <div className="reading-time">{time}</div>
         <div className="reading-vitals">
           <span>
@@ -224,10 +233,22 @@ function ReadingRow({ reading, onOpen }: { reading: Reading; onOpen: () => void 
           )}
         </div>
         {extras.length > 0 && <div className="reading-extras">{extras.join(' · ')}</div>}
-        <div className="reading-open">고치기 · 지우기 ›</div>
+        <span className="today-row-chevron">
+          <Icon name="chevron" size={24} />
+        </span>
       </button>
     </li>
   )
+}
+
+/** "12월 16일 수요일", in Korea's time. */
+function todayText(): string {
+  return new Date().toLocaleDateString('ko-KR', {
+    month: 'long',
+    day: 'numeric',
+    weekday: 'long',
+    timeZone: 'Asia/Seoul',
+  })
 }
 
 /** While the photo is being read. The phone's back button does nothing here: the result is coming. */

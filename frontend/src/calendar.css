@@ -72,16 +72,17 @@
 
 .calendar-cell.blank {
   border-color: transparent;
+  background: transparent;
 }
 
 .calendar-cell.today {
-  border-color: #1a5fb4;
+  border-color: var(--accent);
   border-width: 3px;
 }
 
 .calendar-cell.has-readings {
-  border-color: #1a5fb4;
-  background: #eef4fc;
+  border-color: var(--accent);
+  background: var(--accent-tint);
   color: #111;
   cursor: pointer;
 }
@@ -105,7 +106,7 @@
   height: 0.9rem;
   margin-top: 0.4rem;
   border-radius: 50%;
-  background: #1a5fb4;
+  background: var(--accent);
 }
 
 .day-row {
