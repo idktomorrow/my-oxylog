@@ -4,6 +4,9 @@ import './index.css'
 import App from './App.tsx'
 import { OfflineBanner } from './OfflineBanner'
 import { registerServiceWorker } from './registerServiceWorker'
+import { applyTextSize, savedTextSize } from './textSize'
+
+applyTextSize(savedTextSize())
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
