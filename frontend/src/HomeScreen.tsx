@@ -10,6 +10,7 @@ import {
 import { ReadingForm } from './ReadingForm'
 import { ChartScreen } from './ChartScreen'
 import { CalendarScreen } from './CalendarScreen'
+import { SettingsScreen } from './SettingsScreen'
 import { useBackHandler } from './backNavigation'
 import { Icon } from './Icon'
 import { ownCalendar } from './calendarApi'
@@ -22,6 +23,7 @@ type View =
   | { kind: 'confirm'; photo: PhotoUpload; takenAt: Date | null }
   | { kind: 'chart' }
   | { kind: 'calendar' }
+  | { kind: 'settings' }
 
 /**
  * When the photo was taken, to prefill the reading's time: what the photo itself says, else the
@@ -80,6 +82,9 @@ export function HomeScreen({ onLogout }: { onLogout: () => void }) {
     return () => clearTimeout(timer)
   }, [notice])
 
+  if (view.kind === 'settings') {
+    return <SettingsScreen onClose={() => setView({ kind: 'home' })} onLogout={onLogout} />
+  }
   if (view.kind === 'chart') {
     return <ChartScreen onBack={() => setView({ kind: 'home' })} />
   }
@@ -197,8 +202,9 @@ export function HomeScreen({ onLogout }: { onLogout: () => void }) {
         </button>
       </div>
 
-      <button type="button" className="logout-button" onClick={onLogout}>
-        로그아웃
+      <button type="button" className="settings-button" onClick={() => setView({ kind: 'settings' })}>
+        <Icon name="settings" size={24} />
+        설정 · 글씨 크기
       </button>
     </main>
   )

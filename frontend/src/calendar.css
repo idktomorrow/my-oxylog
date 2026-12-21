@@ -19,8 +19,11 @@
 
 .month-nav button {
   min-width: 0;
-  padding-left: 0.75rem;
-  padding-right: 0.75rem;
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
+  white-space: nowrap;
+  /* capped so "‹ 이전 달" stays on one line at the largest text size */
+  font-size: min(1.25rem, 24px);
 }
 
 .month-nav button:disabled {
@@ -43,7 +46,8 @@
 .weekday {
   text-align: center;
   font-weight: 700;
-  font-size: 1rem;
+  /* the seven columns are narrow: day names and numbers stop growing past "크게" */
+  font-size: min(1rem, 24px);
   color: #444;
 }
 
@@ -55,7 +59,8 @@
 .calendar-cell {
   position: relative;
   aspect-ratio: 3 / 4;
-  min-height: 3.25rem;
+  min-width: 0;
+  min-height: min(3.25rem, 72px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -88,7 +93,7 @@
 }
 
 .cell-day {
-  font-size: 1rem;
+  font-size: min(1rem, 24px);
   font-weight: 700;
   line-height: 1.2;
 }
