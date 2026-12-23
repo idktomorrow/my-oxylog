@@ -54,6 +54,9 @@ public abstract class IntegrationTest {
     protected FakeRecognizer recognizer;
 
     @Autowired
+    protected FakePushGateway push;
+
+    @Autowired
     private JdbcClient jdbc;
 
     @Autowired
@@ -66,6 +69,7 @@ public abstract class IntegrationTest {
     void resetState() {
         clock.setInstant(TestInfrastructure.DEFAULT_NOW);
         recognizer.reset();
+        push.reset();
         demoLoginLimiter.forgetAll();
         truncateAllTables();
         adminAccountInitializer.ensureAdminExists();

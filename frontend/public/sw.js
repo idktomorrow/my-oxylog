@@ -66,3 +66,33 @@ self.addEventListener('fetch', (event) => {
     )
   }
 })
+
+// 기록 알림 (reminders): the server sends a push message; show it as a notification.
+self.addEventListener('push', (event) => {
+  let message = { title: '산소일기', body: '산소를 잴 시간이에요.' }
+  try {
+    if (event.data) message = { ...message, ...event.data.json() }
+  } catch {
+    // not JSON: keep the default text
+  }
+  event.waitUntil(
+    self.registration.showNotification(message.title, {
+      body: message.body,
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      tag: 'oxylog-reminder', // a new reminder replaces an old one still showing
+      renotify: true,
+    }),
+  )
+})
+
+// Tapping the notification opens the app (or brings it to the front).
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      const open = windows.find((w) => new URL(w.url).origin === self.location.origin)
+      return open ? open.focus() : self.clients.openWindow('/')
+    }),
+  )
+})
