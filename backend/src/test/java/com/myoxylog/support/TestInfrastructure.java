@@ -36,4 +36,11 @@ public class TestInfrastructure {
     FakeRecognizer fakeRecognizer() {
         return new FakeRecognizer();
     }
+
+    /** Replaces web push, so reminders are recorded instead of sent to Google's push service. */
+    @Bean
+    @Primary
+    FakePushGateway fakePushGateway() {
+        return new FakePushGateway();
+    }
 }

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { BackButton } from './BackButton'
+import { ReminderSettings } from './ReminderSettings'
 import { TEXT_SIZES, saveTextSize, savedTextSize, type TextSize } from './textSize'
 
 export function SettingsScreen({ onClose, onLogout }: { onClose: () => void; onLogout: () => void }) {
@@ -33,6 +34,8 @@ export function SettingsScreen({ onClose, onLogout }: { onClose: () => void; onL
           ))}
         </div>
       </section>
+
+      <ReminderSettings />
 
       <button type="button" className="secondary" onClick={onLogout}>
         로그아웃
