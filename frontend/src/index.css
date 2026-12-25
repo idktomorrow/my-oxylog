@@ -837,3 +837,25 @@ button.reading-row.today-row {
   opacity: 0;
   cursor: pointer;
 }
+
+textarea.memo-input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.6rem 0.75rem;
+  border: 2px solid var(--field);
+  border-radius: 0.75rem;
+  font: inherit;
+  font-size: 1.1rem;
+  line-height: 1.4;
+  resize: vertical;
+}
+
+/* The note under a reading in a list: one line, cut with … when long. */
+.reading-memo {
+  color: var(--muted);
+  font-size: 0.8rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}

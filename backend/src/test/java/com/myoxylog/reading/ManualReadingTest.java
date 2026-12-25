@@ -60,6 +60,42 @@ class ManualReadingTest extends IntegrationTest {
     }
 
     @Test
+    void aMemoIsSavedWithoutSurroundingSpaces() {
+        String session = loginAsAdmin();
+        var body = reading("2026-01-15T08:30:00+09:00", 94, 90, null);
+        body.put("memo", "  계단 올라온 직후 ");
+
+        create(session, body).expectStatus().isCreated();
+
+        today(session).expectBody().jsonPath("$[0].memo").isEqualTo("계단 올라온 직후");
+    }
+
+    @Test
+    void aBlankMemoIsKeptAsNoMemo() {
+        String session = loginAsAdmin();
+        var body = reading("2026-01-15T08:30:00+09:00", 94, 90, null);
+        body.put("memo", "   ");
+
+        create(session, body).expectStatus().isCreated();
+
+        today(session).expectBody().jsonPath("$[0].memo").isEmpty();
+    }
+
+    @Test
+    void aMemoLongerThan200CharactersIsRefusedPlainly() {
+        String session = loginAsAdmin();
+        var ok = reading("2026-01-15T08:30:00+09:00", 94, 90, null);
+        ok.put("memo", "가".repeat(200));
+        var tooLong = reading("2026-01-15T08:31:00+09:00", 94, 90, null);
+        tooLong.put("memo", "가".repeat(201));
+
+        create(session, ok).expectStatus().isCreated();
+        create(session, tooLong)
+                .expectStatus().isBadRequest()
+                .expectBody().jsonPath("$.message").isEqualTo("메모는 200자까지 적을 수 있어요.");
+    }
+
+    @Test
     void piAndAllOptionalItemsCanBeLeftEmpty() {
         String session = loginAsAdmin();
 
@@ -71,7 +107,8 @@ class ManualReadingTest extends IntegrationTest {
                 .jsonPath("$[0].pi").isEmpty()
                 .jsonPath("$[0].activity").isEmpty()
                 .jsonPath("$[0].breathlessness").isEmpty()
-                .jsonPath("$[0].oxygenInUse").isEmpty();
+                .jsonPath("$[0].oxygenInUse").isEmpty()
+                .jsonPath("$[0].memo").isEmpty();
     }
 
     @Test

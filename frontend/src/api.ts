@@ -78,6 +78,8 @@ export type Reading = {
   recognizedSpo2: number | null
   recognizedPulse: number | null
   recognizedPi: number | null
+  /** The user's own short note (메모), at most 200 characters. */
+  memo: string | null
 }
 
 type ServerOnly = 'id' | 'measuredAt' | 'spo2' | 'pulse' | 'photoId' | 'recognizedSpo2' | 'recognizedPulse' | 'recognizedPi'

@@ -298,6 +298,7 @@ function DayReadings({
                     맥박 <strong>{r.pulse}</strong>
                   </span>
                 </div>
+                {r.memo && <div className="reading-memo">메모: {r.memo}</div>}
                 <div className="reading-open">자세히 보기 ›</div>
               </div>
             </button>
@@ -405,6 +406,10 @@ function ReadingDetail({
         <div>
           <dt>산소 착용</dt>
           <dd>{reading.oxygenInUse === true ? '켬' : reading.oxygenInUse === false ? '끔' : notRecorded}</dd>
+        </div>
+        <div className="detail-memo">
+          <dt>메모</dt>
+          <dd>{reading.memo ?? notRecorded}</dd>
         </div>
       </dl>
 

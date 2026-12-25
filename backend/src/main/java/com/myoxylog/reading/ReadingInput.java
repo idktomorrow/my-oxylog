@@ -11,4 +11,5 @@ record ReadingInput(
         BigDecimal pi,
         Activity activity,
         Breathlessness breathlessness,
-        Boolean oxygenInUse) {}
+        Boolean oxygenInUse,
+        String memo) {}

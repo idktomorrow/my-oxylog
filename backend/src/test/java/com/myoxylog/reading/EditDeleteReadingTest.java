@@ -118,6 +118,19 @@ class EditDeleteReadingTest extends IntegrationTest {
     }
 
     @Test
+    void aMemoCanBeAddedChangedAndRemovedWhenFixing() {
+        String owner = createUserAndLogIn("synthetic-owner");
+        long id = createReading(owner, reading("2026-01-15T08:30:00+09:00", 95, 72, null));
+
+        var withMemo = reading("2026-01-15T08:30:00+09:00", 95, 72, null);
+        withMemo.put("memo", "약 먹고 30분");
+        update(owner, id, withMemo).expectStatus().isOk().expectBody().jsonPath("$.memo").isEqualTo("약 먹고 30분");
+
+        update(owner, id, reading("2026-01-15T08:30:00+09:00", 95, 72, null))
+                .expectStatus().isOk().expectBody().jsonPath("$.memo").isEmpty();
+    }
+
+    @Test
     void fixingAndDeletingNeedLogin() {
         String owner = createUserAndLogIn("synthetic-owner");
         long id = createReading(owner, reading("2026-01-15T08:30:00+09:00", 95, 72, null));

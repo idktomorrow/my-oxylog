@@ -15,7 +15,7 @@ public class ReadingRepository {
 
     private static final String COLUMNS =
             "id, measured_at, spo2, pulse, pi, activity, breathlessness, oxygen_in_use,"
-            + " photo_id, recognized_spo2, recognized_pulse, recognized_pi";
+            + " photo_id, recognized_spo2, recognized_pulse, recognized_pi, memo";
 
     private final JdbcClient jdbc;
 
@@ -28,8 +28,8 @@ public class ReadingRepository {
         return jdbc.sql("""
                 insert into reading (account_id, measured_at, spo2, pulse, pi, activity, breathlessness,
                                      oxygen_in_use, photo_id, recognized_spo2, recognized_pulse,
-                                     recognized_pi, created_at, updated_at)
-                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                     recognized_pi, memo, created_at, updated_at)
+                values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 returning %s
                 """.formatted(COLUMNS))
                 .params(accountId, Timestamp.from(in.measuredAt()), in.spo2(), in.pulse(), in.pi(),
@@ -38,7 +38,7 @@ public class ReadingRepository {
                         photo == null ? null : photo.recognizedSpo2(),
                         photo == null ? null : photo.recognizedPulse(),
                         photo == null ? null : photo.recognizedPi(),
-                        Timestamp.from(now), Timestamp.from(now))
+                        in.memo(), Timestamp.from(now), Timestamp.from(now))
                 .query(Reading.class)
                 .single();
     }
@@ -52,13 +52,13 @@ public class ReadingRepository {
         return jdbc.sql("""
                 update reading
                 set measured_at = ?, spo2 = ?, pulse = ?, pi = ?, activity = ?, breathlessness = ?,
-                    oxygen_in_use = ?, updated_at = ?
+                    oxygen_in_use = ?, memo = ?, updated_at = ?
                 where id = ? and account_id = ?
                 returning %s
                 """.formatted(COLUMNS))
                 .params(Timestamp.from(in.measuredAt()), in.spo2(), in.pulse(), in.pi(),
                         nameOf(in.activity()), nameOf(in.breathlessness()), in.oxygenInUse(),
-                        Timestamp.from(now), id, accountId)
+                        in.memo(), Timestamp.from(now), id, accountId)
                 .query(Reading.class)
                 .optional();
     }
