@@ -167,3 +167,20 @@
 .detail-fields strong {
   font-size: 2rem;
 }
+
+/* A memo can be long: it goes under its label and wraps. */
+.detail-fields > div.detail-memo {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.detail-memo dd {
+  font-weight: 400;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.day-row > div {
+  min-width: 0;
+}

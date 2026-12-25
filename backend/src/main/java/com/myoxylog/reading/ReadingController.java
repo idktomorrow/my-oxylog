@@ -41,13 +41,14 @@ class ReadingController {
 
     /** {@code photoId} (create only) attaches an uploaded photo and the vitals the AI read from it. */
     record NewReading(OffsetDateTime measuredAt, Integer spo2, Integer pulse, BigDecimal pi,
-                      Activity activity, Breathlessness breathlessness, Boolean oxygenInUse, Long photoId) {}
+                      Activity activity, Breathlessness breathlessness, Boolean oxygenInUse, Long photoId,
+                      String memo) {}
 
     @PostMapping("/api/readings")
     @ResponseStatus(HttpStatus.CREATED)
     Reading create(@AuthenticationPrincipal CurrentUser user, @RequestBody NewReading body) {
         var input = ReadingRules.check(body.measuredAt(), body.spo2(), body.pulse(), body.pi(),
-                body.activity(), body.breathlessness(), body.oxygenInUse(), clock.instant());
+                body.activity(), body.breathlessness(), body.oxygenInUse(), body.memo(), clock.instant());
         if (body.photoId() == null) {
             return readings.insert(user.accountId(), input, null, clock.instant());
         }
@@ -71,7 +72,7 @@ class ReadingController {
     @PutMapping("/api/readings/{id}")
     Reading update(@AuthenticationPrincipal CurrentUser user, @PathVariable long id, @RequestBody NewReading body) {
         var input = ReadingRules.check(body.measuredAt(), body.spo2(), body.pulse(), body.pi(),
-                body.activity(), body.breathlessness(), body.oxygenInUse(), clock.instant());
+                body.activity(), body.breathlessness(), body.oxygenInUse(), body.memo(), clock.instant());
         return readings.update(user.accountId(), id, input, clock.instant())
                 .orElseThrow(ReadingNotFoundException::new);
     }

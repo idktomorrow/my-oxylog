@@ -239,6 +239,7 @@ function ReadingRow({ reading, onOpen }: { reading: Reading; onOpen: () => void 
           )}
         </div>
         {extras.length > 0 && <div className="reading-extras">{extras.join(' · ')}</div>}
+        {reading.memo && <div className="reading-memo">메모: {reading.memo}</div>}
         <span className="today-row-chevron">
           <Icon name="chevron" size={24} />
         </span>

@@ -65,13 +65,15 @@ export function ReadingForm({
   const [activity, setActivity] = useState<Activity | null>(reading?.activity ?? null)
   const [breathlessness, setBreathlessness] = useState<Breathlessness | null>(reading?.breathlessness ?? null)
   const [oxygenInUse, setOxygenInUse] = useState<boolean | null>(reading?.oxygenInUse ?? null)
+  const [memo, setMemo] = useState(reading?.memo ?? '')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [changingTime, setChangingTime] = useState(false)
   // The optional details stay folded away unless this reading already has some.
   const [showMore, setShowMore] = useState(
-    reading != null && (reading.activity != null || reading.breathlessness != null || reading.oxygenInUse != null),
+    reading != null &&
+      (reading.activity != null || reading.breathlessness != null || reading.oxygenInUse != null || reading.memo != null),
   )
 
   async function confirmDelete() {
@@ -130,6 +132,7 @@ export function ReadingForm({
       activity,
       breathlessness,
       oxygenInUse,
+      memo: memo.trim() || null,
       ...(photo && !reading ? { photoId: photo.photoId } : {}),
     }, reading?.id)
     setBusy(false)
@@ -193,7 +196,7 @@ export function ReadingForm({
         >
           <span>{showMore ? '▴ 더 적기 접기' : '▾ 더 적기 (안 해도 돼요)'}</span>
           {!showMore && (
-            <span className="more-toggle-sub">{pi.trim() ? `PI ${pi.trim()}` : 'PI'} · 상황 · 숨참 정도 · 산소 착용</span>
+            <span className="more-toggle-sub">{pi.trim() ? `PI ${pi.trim()}` : 'PI'} · 상황 · 숨참 정도 · 산소 착용 · 메모</span>
           )}
         </button>
         {showMore && (
@@ -207,6 +210,16 @@ export function ReadingForm({
               labels={{ on: '켬', off: '끔' }}
               value={oxygenInUse === null ? null : oxygenInUse ? 'on' : 'off'}
               onChange={(v) => setOxygenInUse(v === null ? null : v === 'on')}
+            />
+            <label htmlFor="memo">메모</label>
+            <textarea
+              id="memo"
+              className="memo-input"
+              rows={3}
+              maxLength={200}
+              placeholder="예: 계단 올라온 직후"
+              value={memo}
+              onChange={(e) => setMemo(e.target.value)}
             />
           </>
         )}
