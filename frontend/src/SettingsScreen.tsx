@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { BackButton } from './BackButton'
+import { ExportSettings } from './ExportSettings'
 import { ReminderSettings } from './ReminderSettings'
 import { TEXT_SIZES, saveTextSize, savedTextSize, type TextSize } from './textSize'
 
@@ -36,6 +37,8 @@ export function SettingsScreen({ onClose, onLogout }: { onClose: () => void; onL
       </section>
 
       <ReminderSettings />
+
+      <ExportSettings />
 
       <button type="button" className="secondary" onClick={onLogout}>
         로그아웃

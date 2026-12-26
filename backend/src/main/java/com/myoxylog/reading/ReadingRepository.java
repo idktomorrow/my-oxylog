@@ -90,6 +90,18 @@ public class ReadingRepository {
                 .list();
     }
 
+    /** Every reading of one account, oldest first (기록 내보내기). */
+    List<Reading> findAll(long accountId) {
+        return jdbc.sql("""
+                select %s from reading
+                where account_id = ?
+                order by measured_at, id
+                """.formatted(COLUMNS))
+                .params(accountId)
+                .query(Reading.class)
+                .list();
+    }
+
     private static String nameOf(Enum<?> value) {
         return value == null ? null : value.name();
     }
