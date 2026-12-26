@@ -1,6 +1,7 @@
 package com.myoxylog.reading;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -8,7 +9,10 @@ import java.util.List;
 import java.util.Optional;
 
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -84,6 +88,21 @@ class ReadingController {
         if (!readings.delete(user.accountId(), id)) {
             throw new ReadingNotFoundException();
         }
+    }
+
+    /** Every one of the user's own readings as a CSV file to keep (기록 내보내기). */
+    @GetMapping("/api/readings/export")
+    ResponseEntity<byte[]> export(@AuthenticationPrincipal CurrentUser user) {
+        String csv = ReadingCsv.write(readings.findAll(user.accountId()), ClockConfig.KOREA);
+        LocalDate today = LocalDate.now(clock.withZone(ClockConfig.KOREA));
+        var disposition = ContentDisposition.attachment()
+                .filename("산소일기-기록-" + today + ".csv", StandardCharsets.UTF_8)
+                .build();
+        return ResponseEntity.ok()
+                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
+                .header("Content-Disposition", disposition.toString())
+                .header("Cache-Control", "no-store")
+                .body(csv.getBytes(StandardCharsets.UTF_8));
     }
 
     /** Readings of one day in Korean time (default: today), oldest first. */
