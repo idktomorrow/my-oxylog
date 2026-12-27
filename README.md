@@ -27,13 +27,49 @@ docker compose up --build
   (Claude Console에서 만든다). 키가 없으면 사진은 저장되고 숫자는 직접 입력하게 된다.
 - 인식 공급자는 `RECOGNITION_PROVIDER`로 고른다(지금은 `claude`만 있음). 새 공급자는 `recognition.Recognizer`를 구현해 `RecognitionConfig`에 등록한다.
 - 사진은 EXIF(촬영 위치 등)를 지우고 검증용(약 200KB 이하)과 썸네일로 줄여 `PHOTO_DIR`(compose에서는 `photo-data` 볼륨)에 저장한다.
-  건강 정보이므로 **이 폴더(볼륨)를 백업 대상에 넣는다.** DB에는 파일 위치만 들어간다.
+  건강 정보이므로 **이 폴더(볼륨)를 백업 대상에 넣는다**(아래 자동 백업이 DB와 함께 담는다). DB에는 파일 위치만 들어간다.
 - 올렸지만 저장하지 않은 사진은 24시간 뒤 지워진다(`app.photo.unconfirmed-retention`).
 - 인식 한도: 계정마다 하루(한국 시간 자정 기준) `RECOGNITION_DAILY_LIMIT`회(기본 30), 모든 계정을 합친 한 달(한국 시간 달력 기준) AI 비용
   `RECOGNITION_MONTHLY_BUDGET_USD`달러(기본 5)까지. 넘으면 AI를 부르지 않고 "오늘은 숫자를 직접 넣어 주세요"라고 안내한 뒤 사진을 붙인 채 직접 입력으로 넘어간다.
   비용은 저장된 토큰 사용량 × `app.quota.prices`의 모델별 가격으로 계산한다. **인식 모델을 바꾸면 그 모델 가격도 넣어야 한다**(가격이 없으면 인식이 멈춘다).
   계정별 하루 한도는 `quota.AccountDailyLimits.set(계정, 횟수)`(DB `account.recognition_daily_limit`, 비우면 기본값)로 정한다.
 - 테스트는 실제 AI를 부르지 않는다(`FakeRecognizer`). 테스트 사진은 코드로 만든 합성 이미지다.
+
+## 자동 백업
+
+관리자 화면의 "자동 백업"에서 구글 드라이브를 연결하고 켜면, 매일 새벽 3시(한국 시간)에 앱 전체(모든 테이블과 사진)를
+zip 파일 하나로 만들어 관리자의 구글 드라이브 "산소일기 백업" 폴더에 올린다. 컴퓨터가 꺼져 있어 3시를 놓치면, 켜진 뒤 매시
+정각 확인에서 (마지막 성공이 25시간 넘게 지났으면) 바로 올린다. 실패하면 한 시간 뒤 다시 한다. 최근 `BACKUP_KEEP`개(기본 14)만 남긴다.
+쓰지 않으려면 켜지 않으면 된다(기본은 꺼짐).
+
+- 파일: `manifest.json`(형식, DB 스키마 버전, 만든 시각), `db/<테이블>.csv`(PostgreSQL `COPY`, 한 스냅숏), `photos/...`.
+  백업 설정 자체(구글 토큰)는 넣지 않는다. 암호화하지 않으므로 드라이브 폴더를 다른 사람과 공유하지 않는다.
+- 권한은 `drive.file`(이 앱이 만든 파일만 보고 쓸 수 있음)과 계정 주소 확인(`openid email`)뿐이다.
+
+### 자동 백업 준비 (처음 한 번)
+
+1. <https://console.cloud.google.com> 에서 프로젝트를 하나 만들고, "API 및 서비스 → 라이브러리"에서 **Google Drive API**를 사용 설정한다.
+2. "Google 인증 플랫폼(OAuth 동의 화면)"에서 앱 이름과 이메일을 넣고, 대상은 **외부**로 한다.
+3. "클라이언트"에서 OAuth 클라이언트를 만든다. 유형은 **웹 애플리케이션**, 승인된 리디렉션 URI는
+   `http://localhost:8080/api/backup/google/callback`(포트를 바꿨다면 그 포트) 하나.
+4. "대상"에서 **앱 게시(프로덕션으로 푸시)** 를 누른다. 테스트 상태로 두면 구글이 7일마다 연결을 끊는다.
+   검수를 받지 않은 앱이라 연결할 때 "확인되지 않은 앱" 경고가 나올 수 있다. 내가 만든 앱이므로 "고급 → 이동"으로 진행한다.
+5. 클라이언트 ID와 보안 비밀을 `.env`의 `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`에 넣고 `docker compose up -d`.
+6. **이 컴퓨터에서** <http://localhost:8080> 을 열어 관리자로 로그인 → 관리자 화면 → "구글 드라이브 연결" → "자동 백업 켜기".
+   (구글은 등록된 주소로만 돌려보내므로, 바뀌는 공개 주소에서는 연결할 수 없다. 켜고 끄기는 어디서든 된다.)
+
+### 백업에서 되살리기
+
+DB와 사진을 백업 시점으로 **모두 바꾼다**(지금 데이터는 사라진다). 백업을 만든 앱과 같은 버전(같은 DB 스키마 버전)으로 해야 한다.
+
+```bash
+docker compose stop app
+docker compose run --rm -v "C:/경로/산소일기-백업-2026-01-15-0300.zip:/restore/backup.zip:ro" app --app.backup.restore-from=/restore/backup.zip
+docker compose up -d
+```
+
+로그에 `RESTORE DONE`이 나오면 끝이다. `RESTORE FAILED`면 DB는 바뀌지 않았다(이유가 로그에 나온다).
+새 컴퓨터라면 먼저 `docker compose up -d`로 한 번 띄워 DB를 만든 뒤 위 순서대로 한다.
 
 ## 체험 계정
 

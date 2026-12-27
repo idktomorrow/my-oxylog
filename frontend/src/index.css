@@ -859,3 +859,17 @@ textarea.memo-input {
   white-space: nowrap;
   max-width: 100%;
 }
+
+/* 자동 백업 (admin screen) */
+.settings-card .backup-line {
+  margin: 0.5rem 0;
+  overflow-wrap: anywhere;
+}
+
+.settings-card .backup-line strong {
+  margin-right: 0.4rem;
+}
+
+.settings-card > button + button {
+  margin-top: 0.75rem;
+}

@@ -8,7 +8,8 @@ type State = { status: 'loading' } | { status: 'loggedOut' } | { status: 'logged
 
 export default function App() {
   const [state, setState] = useState<State>({ status: 'loading' })
-  const [adminOpen, setAdminOpen] = useState(false)
+  // Back from Google's sign-in (자동 백업) → straight to the admin screen.
+  const [adminOpen, setAdminOpen] = useState(() => new URLSearchParams(window.location.search).has('backup'))
 
   async function refresh() {
     try {
