@@ -31,6 +31,8 @@ public class SecurityConfig {
                 .addFilterAfter(new SessionCookieAuthenticationFilter(sessions, cookies), CrossSiteRequestFilter.class)
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/login", "/api/logout", "/api/demo", "/api/demo/login").permitAll()
+                        // Google sends the admin back here; the one-time state is checked instead of a login.
+                        .requestMatchers("/api/backup/google/callback").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll()) // the React app's static files

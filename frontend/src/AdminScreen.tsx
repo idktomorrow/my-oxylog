@@ -1,4 +1,5 @@
 import { BackButton } from './BackButton'
+import { BackupSettings } from './BackupSettings'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { createAccount, fetchManagedAccounts, resetPassword, type ManagedAccount } from './adminApi'
 import { CalendarScreen } from './CalendarScreen'
@@ -44,6 +45,8 @@ export function AdminScreen({ onClose }: { onClose: () => void }) {
           ))}
         </ul>
       </section>
+
+      <BackupSettings />
     </main>
   )
 }

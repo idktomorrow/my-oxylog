@@ -1,6 +1,12 @@
 package com.myoxylog.support;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Comparator;
 import java.util.List;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -30,6 +36,8 @@ import com.myoxylog.demo.DemoLoginLimiter;
                 "app.recognition.provider=fake",
                 "app.photo.dir=build/test-photos",
                 "app.demo.enabled=true",
+                "app.backup.google-client-id=synthetic-client",
+                "app.backup.google-client-secret=synthetic-secret",
                 // Synthetic price for the fake AI, so cost limits can be tested with round numbers.
                 "app.quota.prices[" + FakeRecognizer.MODEL + "].input-per-mtok=1.00",
                 "app.quota.prices[" + FakeRecognizer.MODEL + "].output-per-mtok=5.00",
@@ -57,6 +65,9 @@ public abstract class IntegrationTest {
     protected FakePushGateway push;
 
     @Autowired
+    protected FakeGoogleDrive drive;
+
+    @Autowired
     private JdbcClient jdbc;
 
     @Autowired
@@ -70,8 +81,10 @@ public abstract class IntegrationTest {
         clock.setInstant(TestInfrastructure.DEFAULT_NOW);
         recognizer.reset();
         push.reset();
+        drive.reset();
         demoLoginLimiter.forgetAll();
         truncateAllTables();
+        deletePhotoFiles();
         adminAccountInitializer.ensureAdminExists();
     }
 
@@ -99,6 +112,19 @@ public abstract class IntegrationTest {
     }
 
     public record LoginBody(String username, String password) {}
+
+    /** The photo rows are gone, so their files go too (and backups in tests stay small). */
+    private static void deletePhotoFiles() {
+        Path dir = Path.of("build/test-photos");
+        if (!Files.exists(dir)) return;
+        try (Stream<Path> walk = Files.walk(dir)) {
+            for (Path p : walk.sorted(Comparator.reverseOrder()).filter(p -> !p.equals(dir)).toList()) {
+                Files.deleteIfExists(p);
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
 
     private void truncateAllTables() {
         List<String> tables = jdbc.sql("""

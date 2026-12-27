@@ -43,4 +43,11 @@ public class TestInfrastructure {
     FakePushGateway fakePushGateway() {
         return new FakePushGateway();
     }
+
+    /** Replaces Google sign-in and Drive, so backups are kept in memory instead of uploaded. */
+    @Bean
+    @Primary
+    FakeGoogleDrive fakeGoogleDrive() {
+        return new FakeGoogleDrive();
+    }
 }

@@ -23,7 +23,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-jdbc")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-database-postgresql")
-    runtimeOnly("org.postgresql:postgresql")
+    implementation("org.postgresql:postgresql") // COPY for backups (BackupArchive)
     implementation("com.anthropic:anthropic-java:3.21.0")
     implementation("com.drewnoakes:metadata-extractor:2.22.0")
 
