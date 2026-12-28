@@ -9,6 +9,65 @@
 - `frontend/` — React (Vite). 빌드 결과는 Spring Boot가 함께 서빙한다.
 - `docker-compose.yml` — 앱 컨테이너 하나 + PostgreSQL 컨테이너 하나
 
+## 구조
+
+```mermaid
+flowchart TB
+    subgraph users["쓰는 사람"]
+        direction LR
+        pwa["어르신 휴대폰<br/>산소일기 PWA (React · 서비스 워커)"]
+        adminpc["관리자 브라우저<br/>(앱 컴퓨터의 localhost:8080)"]
+    end
+
+    tunnel["HTTPS 공개 주소<br/>(지금은 Cloudflare 임시 터널)"]
+
+    subgraph host["앱 컴퓨터 · docker compose"]
+        direction LR
+        app["app 컨테이너 · Spring Boot<br/>React 화면 + /api<br/>로그인 · 기록 · 사진 · 인식 · 달력/그래프<br/>알림 · 백업 · 관리자 · 체험"]
+        db[("db 컨테이너<br/>PostgreSQL 18")]
+        photos[("측정 사진 파일<br/>photo-data 볼륨")]
+        app -->|"JDBC · Flyway"| db
+        app --> photos
+    end
+
+    %% 외부 서비스
+    drive["외부: 관리자 구글 드라이브<br/>매일 새벽 3시 zip 백업"]
+    claude["외부: Claude API<br/>Haiku 5.5 · 사진 숫자 읽기"]
+    push["외부: 웹 푸시 서비스<br/>안드로이드 Chrome은 FCM"]
+
+    pwa -->|"HTTPS"| tunnel --> app
+    adminpc --> app
+    app --> drive
+    app --> claude
+    app -->|"기록 알림 (암호화)"| push
+    push -.->|"알림"| pwa
+```
+
+### 사진으로 기록하는 흐름
+
+```mermaid
+sequenceDiagram
+    actor 어르신
+    participant 앱 as PWA (휴대폰)
+    participant 서버 as Spring Boot
+    participant AI as Claude API
+    participant DB as PostgreSQL
+
+    어르신->>앱: 측정기 화면 사진 찍기
+    앱->>서버: POST /api/photos (사진)
+    서버->>서버: 위치 정보 지우고 줄여서 파일로 저장
+    서버->>AI: 사진 (하루·한 달 한도 안에서만)
+    AI-->>서버: SpO2 · 맥박 · PI
+    서버-->>앱: 읽은 숫자
+    어르신->>앱: 숫자 확인 · 고치기 · 메모
+    앱->>서버: POST /api/readings
+    서버->>DB: 기록 저장 (사진과 AI가 읽은 값도 함께)
+    앱->>서버: 달력 · 그래프 보기
+    서버-->>앱: 저장된 기록
+```
+
+앱은 판단하지 않는다: 측정값을 기록하고 보여 줄 뿐, 좋고 나쁨을 말하지 않는다. AI가 읽지 못하거나 한도를 넘으면 숫자를 직접 넣는다.
+
 ## 로컬에서 실행
 
 필요한 것: Docker Desktop.
