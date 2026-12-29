@@ -226,10 +226,13 @@ class BackupArchive {
         var sequences = new ArrayList<String[]>();
         try (var statement = connection.createStatement();
              var rs = statement.executeQuery("""
-                     select table_name, column_name, pg_get_serial_sequence(quote_ident(table_name), column_name) as seq
-                     from information_schema.columns
-                     where table_schema = 'public'
-                       and pg_get_serial_sequence(quote_ident(table_name), column_name) is not null
+                     select table_name, column_name, seq from (
+                         select table_name, column_name,
+                                pg_get_serial_sequence(quote_ident(table_schema) || '.' || quote_ident(table_name), column_name) as seq
+                         from information_schema.columns
+                         where table_schema = 'public'
+                     ) c
+                     where seq is not null
                      """)) {
             while (rs.next()) sequences.add(new String[] {rs.getString(1), rs.getString(2), rs.getString(3)});
         }
