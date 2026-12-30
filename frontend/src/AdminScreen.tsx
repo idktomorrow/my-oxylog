@@ -5,12 +5,15 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { createAccount, fetchManagedAccounts, resetPassword, type ManagedAccount } from './adminApi'
 import { CalendarScreen } from './CalendarScreen'
 import { managedCalendar } from './calendarApi'
+import { SummaryScreen } from './SummaryScreen'
+import { managedSummary } from './summaryApi'
 
 /** Admin screen (ADR-0004): make accounts, reset passwords, look at (not change) readings. */
 export function AdminScreen({ onClose }: { onClose: () => void }) {
   const [accounts, setAccounts] = useState<ManagedAccount[] | null>(null)
   const [loadError, setLoadError] = useState(false)
   const [viewing, setViewing] = useState<ManagedAccount | null>(null)
+  const [summaryOf, setSummaryOf] = useState<ManagedAccount | null>(null)
 
   async function load() {
     try {
@@ -25,6 +28,9 @@ export function AdminScreen({ onClose }: { onClose: () => void }) {
     load()
   }, [])
 
+  if (summaryOf) {
+    return <ManagedSummary account={summaryOf} onBack={() => setSummaryOf(null)} />
+  }
   if (viewing) {
     return <ManagedCalendar account={viewing} onBack={() => setViewing(null)} />
   }
@@ -42,7 +48,7 @@ export function AdminScreen({ onClose }: { onClose: () => void }) {
         {accounts !== null && accounts.length === 0 && <p className="hint">아직 만든 계정이 없어요.</p>}
         <ul className="reading-list">
           {accounts?.map((a) => (
-            <AccountRow key={a.id} account={a} onView={() => setViewing(a)} />
+            <AccountRow key={a.id} account={a} onView={() => setViewing(a)} onSummary={() => setSummaryOf(a)} />
           ))}
         </ul>
       </section>
@@ -92,7 +98,7 @@ function NewAccountForm({ onCreated }: { onCreated: () => void }) {
   )
 }
 
-function AccountRow({ account, onView }: { account: ManagedAccount; onView: () => void }) {
+function AccountRow({ account, onView, onSummary }: { account: ManagedAccount; onView: () => void; onSummary: () => void }) {
   const [resetting, setResetting] = useState(false)
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
@@ -114,6 +120,9 @@ function AccountRow({ account, onView }: { account: ManagedAccount; onView: () =
       <strong>{account.username}</strong>
       <button type="button" className="secondary" onClick={onView}>
         기록 보기
+      </button>
+      <button type="button" className="secondary" onClick={onSummary}>
+        진료용 요약
       </button>
       {!resetting && (
         <button type="button" className="secondary" onClick={() => setResetting(true)}>
@@ -148,4 +157,10 @@ function ManagedCalendar({ account, onBack }: { account: ManagedAccount; onBack:
       onBack={onBack}
     />
   )
+}
+
+/** 진료용 요약 of an account this admin made, to print or save as a PDF before a visit. */
+function ManagedSummary({ account, onBack }: { account: ManagedAccount; onBack: () => void }) {
+  const source = useMemo(() => managedSummary(account.id), [account.id])
+  return <SummaryScreen source={source} onBack={onBack} />
 }

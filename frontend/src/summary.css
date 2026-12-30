@@ -1,0 +1,163 @@
+/* ---- 진료용 요약 (summary for a doctor's visit) ----
+   Readable on the phone, and one tidy document when printed or saved as a PDF.
+   Records only: no reference lines, no normal/abnormal colors. */
+
+.summary-screen .range-buttons {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.summary-screen .no-print {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.summary-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-top: 1.5rem;
+  padding: 0.75rem;
+  font-size: 0.8rem;
+  background: #fff;
+  border-radius: 1rem;
+  color: #1a1a1a;
+}
+
+.summary-head h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+
+.summary-head p {
+  margin: 0.25rem 0;
+}
+
+.summary-block h3 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.summary-charts .chart-card h4 {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 0.85rem;
+}
+
+.summary-table .nowrap {
+  white-space: nowrap;
+}
+
+.summary-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-table th,
+.summary-table td {
+  padding: 0.4rem 0.25rem;
+  border-bottom: 1px solid #ddd;
+  text-align: left;
+  vertical-align: top;
+}
+
+.summary-table thead th {
+  font-size: 0.65rem;
+  color: #555;
+}
+
+.summary-table thead small {
+  font-weight: 400;
+}
+
+.summary-table .empty {
+  color: #555;
+}
+
+.summary-date-row th {
+  padding-top: 0.9rem;
+  background: #f4f4f4;
+}
+
+.summary-details {
+  font-size: 0.68rem;
+  color: #444;
+}
+
+.summary-memo {
+  display: block;
+  margin-top: 0.15rem;
+  color: #1a1a1a;
+  overflow-wrap: anywhere;
+}
+
+.summary-foot {
+  font-size: 0.65rem;
+  color: #555;
+}
+
+.summary-charts .chart-legend {
+  font-size: 0.75rem;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  body {
+    background: #fff !important;
+  }
+
+  .no-print,
+  .demo-banner,
+  .admin-bar,
+  .offline-banner {
+    display: none !important;
+  }
+
+  .summary-screen {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+
+  .summary-sheet {
+    margin: 0;
+    padding: 0;
+    gap: 6mm;
+    font-size: 10.5pt;
+  }
+
+  .summary-head h2 {
+    font-size: 15pt;
+  }
+
+  .summary-head p,
+  .summary-block h3 {
+    font-size: 11pt;
+  }
+
+  .summary-table {
+    font-size: 9.5pt;
+  }
+
+  .summary-table thead th,
+  .summary-details {
+    font-size: 8.5pt;
+  }
+
+  .summary-table tr,
+  .summary-charts .chart-card {
+    break-inside: avoid;
+  }
+
+  .summary-foot {
+    font-size: 8.5pt;
+  }
+
+  .summary-charts .chart-legend {
+    font-size: 9pt;
+  }
+}

@@ -2,6 +2,8 @@ import { BackButton } from './BackButton'
 import { useEffect, useState } from 'react'
 import { fetchChart, shortDate, type ChartData, type ChartDay, type Vital } from './chartApi'
 import { VitalChart } from './VitalChart'
+import { SummaryScreen } from './SummaryScreen'
+import { ownSummary } from './summaryApi'
 import './chart.css'
 
 /** Range buttons. The exact set will be adjusted from the user's feedback. */
@@ -29,6 +31,7 @@ export function ChartScreen({ onBack }: { onBack: () => void }) {
   const [loadError, setLoadError] = useState(false)
   const [selectedDay, setSelectedDay] = useState<number | null>(null)
   const [showTable, setShowTable] = useState(false)
+  const [showSummary, setShowSummary] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -45,6 +48,8 @@ export function ChartScreen({ onBack }: { onBack: () => void }) {
       cancelled = true
     }
   }, [days])
+
+  if (showSummary) return <SummaryScreen source={ownSummary} onBack={() => setShowSummary(false)} />
 
   const counts = data ? countByDay(data) : []
   const hasReadings = data !== null && data.points.length > 0
@@ -95,6 +100,9 @@ export function ChartScreen({ onBack }: { onBack: () => void }) {
             {showTable ? '날짜별 숫자 닫기' : '날짜별 숫자 보기'}
           </button>
           {showTable && <DayTable days={data.days} counts={counts} />}
+          <button type="button" className="secondary" onClick={() => setShowSummary(true)}>
+            병원에 보여 줄 요약
+          </button>
         </div>
       )}
     </main>
