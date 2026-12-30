@@ -4,7 +4,8 @@
    dropped so the minimum line can't be read as a warning; blue + violet failed the dataviz palette
    checker (too close), teal + violet passes every check (CVD dE 21.5, normal dE 27.7, contrast >= 3:1). */
 
-.chart-screen {
+.chart-screen,
+.summary-screen {
   --surface-1: #ffffff;
   --text-secondary: #555555;
   --grid: #e7e7e7;
