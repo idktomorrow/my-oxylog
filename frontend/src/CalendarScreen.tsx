@@ -119,6 +119,7 @@ export function CalendarScreen({
 
   return (
     <MonthGrid
+      key={month}
       title={title}
       month={month}
       isThisMonth={month === thisMonth}
@@ -152,7 +153,6 @@ function MonthGrid({
 
   useEffect(() => {
     let cancelled = false
-    setData(null)
     source
       .fetchMonth(month)
       .then((m) => {

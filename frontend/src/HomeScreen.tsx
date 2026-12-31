@@ -63,17 +63,22 @@ export function HomeScreen({ onLogout }: { onLogout: () => void }) {
     }
   }
 
-  async function loadToday() {
-    try {
-      setReadings(await fetchTodaysReadings())
-      setLoadError(false)
-    } catch {
-      setLoadError(true)
-    }
+  function showToday(today: Promise<Reading[]>) {
+    today.then(
+      (r) => {
+        setReadings(r)
+        setLoadError(false)
+      },
+      () => setLoadError(true),
+    )
+  }
+
+  function loadToday() {
+    showToday(fetchTodaysReadings())
   }
 
   useEffect(() => {
-    loadToday()
+    showToday(fetchTodaysReadings())
   }, [])
 
   useEffect(() => {

@@ -6,22 +6,26 @@ import { AdminScreen } from './AdminScreen'
 
 type State = { status: 'loading' } | { status: 'loggedOut' } | { status: 'loggedIn'; me: Me }
 
+async function whoAmI(): Promise<State> {
+  try {
+    const me = await fetchMe()
+    return me ? { status: 'loggedIn', me } : { status: 'loggedOut' }
+  } catch {
+    return { status: 'loggedOut' }
+  }
+}
+
 export default function App() {
   const [state, setState] = useState<State>({ status: 'loading' })
   // Back from Google's sign-in (자동 백업) → straight to the admin screen.
   const [adminOpen, setAdminOpen] = useState(() => new URLSearchParams(window.location.search).has('backup'))
 
   async function refresh() {
-    try {
-      const me = await fetchMe()
-      setState(me ? { status: 'loggedIn', me } : { status: 'loggedOut' })
-    } catch {
-      setState({ status: 'loggedOut' })
-    }
+    setState(await whoAmI())
   }
 
   useEffect(() => {
-    refresh()
+    whoAmI().then(setState)
   }, [])
 
   if (state.status === 'loading') {
