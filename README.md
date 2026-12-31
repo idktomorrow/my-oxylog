@@ -1,5 +1,7 @@
 # My OxyLog
 
+[![CI](https://github.com/idktomorrow/my-oxylog/actions/workflows/ci.yml/badge.svg)](https://github.com/idktomorrow/my-oxylog/actions/workflows/ci.yml)
+
 어르신이 손가락형 산소포화도 측정기 화면을 사진으로 찍어 기록하고, 달력과 그래프로 다시 보는 가족용 PWA.
 용어는 [GLOSSARY.md](GLOSSARY.md), 설계 결정은 [docs/adr/](docs/adr/)를 따른다.
 
@@ -170,6 +172,15 @@ cd backend
 
 JDK 25가 없으면 Gradle이 알아서 내려받는다(실행에는 JDK 17 이상만 있으면 된다).
 
+화면 테스트와 검사 (경고도 실패로 친다):
+
+```bash
+cd frontend
+npm run lint && npm test && npm run build
+```
+
+PR을 올리거나 master가 바뀌면 GitHub Actions(`.github/workflows/ci.yml`)가 위 두 가지를 그대로 돌린다.
+
 화면을 고치면서 볼 때:
 
 ```bash
@@ -190,4 +201,6 @@ cd frontend && npm install && npm run dev  # :5173, /api 요청은 :8080으로 �
 - 테스트는 서버 HTTP API만 호출한다. `backend/src/test/java/com/myoxylog/support/IntegrationTest`를 상속하면
   실제 PostgreSQL(Testcontainers) 위에서 앱 전체가 뜨고, 테스트마다 DB와 시계가 초기화된다.
 - 시각은 `java.time.Clock` 빈으로만 얻는다. 테스트에서는 `clock.advance(...)`로 시간을 움직인다.
+- 화면 테스트(`frontend/src/*.test.ts(x)`)는 Vitest + Testing Library로, jsdom 위에서 화면을 그리고 사람이 하듯
+  누르고 입력한다. 서버는 `src/test/fakeServer.ts`가 대신 답하고, 화면이 보낸 요청을 기록해 확인한다.
 - 테스트 데이터는 모두 합성이다. 실제 측정 사진이나 건강 정보는 저장소에 넣지 않는다.

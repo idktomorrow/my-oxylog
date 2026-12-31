@@ -52,8 +52,7 @@ export function BackupSettings() {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<Message | null>(messageFromAddress)
 
-  async function load() {
-    const result = await call('GET', '/api/admin/backup')
+  function show(result: Awaited<ReturnType<typeof call>>) {
     if (result.ok) {
       setStatus(result.value as Status)
       setLoadError(false)
@@ -62,8 +61,12 @@ export function BackupSettings() {
     }
   }
 
+  async function load() {
+    show(await call('GET', '/api/admin/backup'))
+  }
+
   useEffect(() => {
-    load()
+    call('GET', '/api/admin/backup').then(show)
     // Clean the address, so a reload does not show Google's answer again.
     if (window.location.search.includes('backup=')) window.history.replaceState(null, '', window.location.pathname)
   }, [])

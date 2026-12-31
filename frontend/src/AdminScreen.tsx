@@ -15,17 +15,22 @@ export function AdminScreen({ onClose }: { onClose: () => void }) {
   const [viewing, setViewing] = useState<ManagedAccount | null>(null)
   const [summaryOf, setSummaryOf] = useState<ManagedAccount | null>(null)
 
-  async function load() {
-    try {
-      setAccounts(await fetchManagedAccounts())
-      setLoadError(false)
-    } catch {
-      setLoadError(true)
-    }
+  function show(list: Promise<ManagedAccount[]>) {
+    list.then(
+      (a) => {
+        setAccounts(a)
+        setLoadError(false)
+      },
+      () => setLoadError(true),
+    )
+  }
+
+  function load() {
+    show(fetchManagedAccounts())
   }
 
   useEffect(() => {
-    load()
+    show(fetchManagedAccounts())
   }, [])
 
   if (summaryOf) {
